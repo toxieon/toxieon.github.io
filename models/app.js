@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "0.7.0";
+  const APP_VERSION = "0.7.1";
   const CFG = window.ND_MODELS_CONFIG;
   const N = window.NDModelsNormalise;
   const DEMO = window.NDModelsDemo;
@@ -28,6 +28,9 @@
   const BP_UNAVAILABLE_MSG = "Best picks not available yet. Check back after the next TipBot update.";
   const HY_UNAVAILABLE_MSG = "HorsePicks AI Hybrid not available yet. Check back after the next TipBot update.";
   const PS_UNAVAILABLE_MSG = "Pub sheet data not available yet";
+  const PS_WARMING_MSG = "Pub sheet data warming up, retrying";
+  const PS_WARMING_RETRIES = 2;
+  const PS_WARMING_WAIT_MS = 2000;
   const LADDER_KEY = "nd_models_ladder_v1";
   const LADDER_LOSS_TEXT = {
     reset: "On a loss the ladder resets: the next best pick starts a new ladder at the starting stake, and that stake counts as more cash in.",
@@ -80,7 +83,7 @@
       compareLoading: false, compareError: "",
       hpDays: null, statsPayload: null,
     },
-    ps: { loading: false, error: "", days: null, month: "", fetched: false, signinHint: false },
+    ps: { loading: false, error: "", days: null, month: "", fetched: false, signinHint: false, warming: false, warmingRetrying: false },
   };
 
   function isDemoMode() {
@@ -1419,7 +1422,7 @@
   }
 
   function resultLabel(code) {
-    return { won: "Won", lost: "Lost", scratched: "Scratched", abandoned: "Abandoned", pending: "Pending", none: "No pick" }[code] || code;
+    return { won: "Won", lost: "Lost", scratched: "Scratched", abandoned: "Abandoned", void: "Void", pending: "Pending", none: "No pick" }[code] || code;
   }
 
   function renderBestPicks() {
@@ -2138,14 +2141,36 @@
     state.ps.loading = true;
     state.ps.error = "";
     state.ps.signinHint = false;
+    state.ps.warming = false;
+    state.ps.warmingRetrying = false;
     renderPubsheet();
     const { from, to } = pubsheetPicksRange();
+    const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
     try {
       let days = null;
       if (isDemoMode()) {
         days = PS.adaptPubsheetPayload(PS.demoPubsheetPicks(from, to)).days;
       } else {
-        const res = await API.requestHybridPicks(API.buildPubsheetPicksUrl(CFG.API_BASE, from, to), state.token);
+        let res;
+        for (let attempt = 0; attempt <= PS_WARMING_RETRIES; attempt++) {
+          res = await API.requestHybridPicks(API.buildPubsheetPicksUrl(CFG.API_BASE, from, to), state.token);
+          if (res.kind === "ok" && PS.isWarming(res.data)) {
+            state.ps.warming = true;
+            state.ps.warmingRetrying = attempt < PS_WARMING_RETRIES;
+            state.ps.error = PS_WARMING_MSG;
+            state.ps.days = null;
+            state.ps.loading = false;
+            renderPubsheet();
+            if (state.ps.warmingRetrying) {
+              await sleep(PS_WARMING_WAIT_MS);
+              continue;
+            }
+            return;
+          }
+          break;
+        }
+        state.ps.warming = false;
+        state.ps.warmingRetrying = false;
         if (res.kind === "ok") {
           days = PS.adaptPubsheetPayload(res.data).days;
         } else {
@@ -2180,12 +2205,13 @@
   function renderPubsheet() {
     const section = $("pubsheet-section");
     if (!section) return;
-    $("ps-load").hidden = !state.ps.loading;
+    const showWarming = !!state.ps.warming && !!state.ps.error;
+    $("ps-load").hidden = !state.ps.loading || showWarming;
     const err = $("ps-error");
-    err.hidden = !state.ps.error || state.ps.loading;
+    err.hidden = !state.ps.error || (state.ps.loading && !showWarming);
     $("ps-error-text").textContent = state.ps.error || "";
     const retry = $("ps-retry");
-    if (retry) retry.hidden = !state.ps.error || state.ps.loading;
+    if (retry) retry.hidden = !state.ps.error || state.ps.loading || state.ps.warmingRetrying;
     const signin = $("ps-signin");
     if (signin) {
       signin.hidden = !state.ps.signinHint || state.ps.loading;
@@ -2301,7 +2327,7 @@
         card.appendChild(h);
         const race = [p.track, Number.isFinite(p.race_no) ? "R" + p.race_no : ""].filter(Boolean).join(" ");
         card.appendChild(sheetLine("Track / race", race || "\u2014"));
-        const stage = p.price_stage && BP && BP.stageLabel ? BP.stageLabel(p.price_stage) : p.price_stage;
+        const stage = PS && PS.stageLabel ? PS.stageLabel(p.price_stage, p.bet_type) : p.price_stage;
         const priceLine = sheetLine("Price", Number.isFinite(p.price) ? p.price.toFixed(2) : "\u2014");
         if (stage) {
           const note = document.createElement("span");
