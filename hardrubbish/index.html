@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="robots" content="noindex, nofollow" />
+<meta name="theme-color" content="#0d0d0d" />
+<title>ND • Hard Rubbish</title>
+<link rel="icon" type="image/svg+xml" href="/hardrubbish/favicon.svg" />
+<meta name="apple-mobile-web-app-title" content="Hard Rubbish" />
+<!-- Hub tile (auto-discovered by hub/build-apps.cjs; see hub/README.md) -->
+<meta name="nd:app" content="Hard Rubbish" />
+<meta name="nd:icon" content="/hardrubbish/favicon.svg" />
+<meta name="nd:color" content="#e07b2a" />
+<meta name="nd:order" content="15" />
+<meta name="nd:description" content="Where the next suburb hard rubbish sweep is, plus your own suburb weeks and spotted piles" />
+<link rel="stylesheet" href="../shared/nd-core.css" />
+<style>
+  :root {
+    --bg: var(--nd-bg, #0d0d0d); --surf: var(--nd-surface, #1a1a1a); --surf2: var(--nd-surface-2, #242424);
+    --line: var(--nd-border, #2a2a2a); --line2: var(--nd-border-strong, #3a3a3a);
+    --fg: var(--nd-text, #f0f0f0); --mut: var(--nd-muted, #888); --amber: var(--nd-amber, #e07b2a);
+    --amber-soft: var(--nd-amber-soft, #f5a05a); --green: var(--nd-green, #3ab87a); --green-soft: var(--nd-green-soft, #6ddba3);
+    --red: var(--nd-red, #e53e3e); --mono: var(--nd-mono, ui-monospace, monospace);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: radial-gradient(1100px 560px at 50% -12%, #17120b 0%, var(--bg) 58%) fixed; color: var(--fg);
+    font: 15px/1.5 var(--nd-sans, system-ui, -apple-system, "Segoe UI", sans-serif); -webkit-font-smoothing: antialiased; }
+  .bar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 12px;
+    padding: calc(10px + env(safe-area-inset-top)) 16px 12px; background: rgba(13,13,13,.82); backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+  .bar a.home { color: var(--fg); text-decoration: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center;
+    background: rgba(255,255,255,.06); border: 1px solid var(--line); font-size: 18px; flex: none; }
+  .bar h1 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: -.01em; }
+  .bar .ver { margin-left: auto; font: 12px var(--mono); color: var(--mut); }
+  main { max-width: 760px; margin: 0 auto; padding: 18px 16px calc(48px + env(safe-area-inset-bottom)); }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--mut); margin: 28px 2px 10px; font-weight: 700; }
+  .card { background: var(--surf); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  .muted { color: var(--mut); }
+  .small { font-size: 13px; }
+
+  /* hero */
+  .hero { position: relative; overflow: hidden; padding: 20px 18px; border-color: rgba(224,123,42,.35);
+    background: linear-gradient(160deg, rgba(224,123,42,.16), rgba(224,123,42,.03) 55%), var(--surf); }
+  .hero .kicker { font: 600 12px var(--mono); color: var(--amber-soft); letter-spacing: .06em; text-transform: uppercase; }
+  .hero .where { font-size: 26px; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 2px; line-height: 1.15; }
+  .hero .when { font-size: 15px; color: var(--fg); }
+  .hero .count { display: flex; gap: 10px; margin-top: 16px; }
+  .hero .count div { flex: 1; background: rgba(0,0,0,.28); border: 1px solid var(--line); border-radius: 12px; padding: 10px 8px; text-align: center; }
+  .hero .count b { display: block; font: 700 22px var(--mono); white-space: nowrap; }
+  .hero .count span { font-size: 11px; color: var(--mut); text-transform: uppercase; letter-spacing: .06em; }
+  .hero .note { margin-top: 12px; font-size: 13px; color: var(--mut); }
+
+  /* list rows */
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .row { display: flex; gap: 12px; align-items: flex-start; background: var(--surf); border: 1px solid var(--line); border-radius: 14px; padding: 13px 14px; }
+  .row .date { flex: none; width: 54px; text-align: center; background: var(--surf2); border-radius: 10px; padding: 6px 0; }
+  .row .date b { display: block; font: 700 20px/1.1 var(--mono); }
+  .row .date span { font-size: 11px; color: var(--mut); text-transform: uppercase; }
+  .row .body { flex: 1; min-width: 0; }
+  .row .t { font-weight: 700; }
+  .row .s { font-size: 13px; color: var(--mut); }
+  .row .x { flex: none; background: transparent; border: 1px solid var(--line); color: var(--mut); width: 34px; height: 34px; border-radius: 9px; cursor: pointer; font-size: 16px; }
+  .row .x:active { border-color: var(--red); color: var(--red); }
+  .pill { display: inline-block; font: 700 11px var(--mono); padding: 2px 8px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; text-transform: uppercase; letter-spacing: .04em; }
+  .p-now { background: rgba(58,184,122,.18); color: var(--green-soft); }
+  .p-soon { background: rgba(224,123,42,.2); color: var(--amber-soft); }
+  .p-later { background: rgba(255,255,255,.08); color: var(--fg); }
+  .p-est { background: transparent; color: var(--mut); border: 1px dashed var(--line2); }
+  .p-done { background: rgba(255,255,255,.05); color: var(--mut); }
+  .p-spot { background: rgba(96,165,250,.16); color: #93c5fd; }
+  a { color: var(--amber-soft); }
+
+  /* forms */
+  .field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; color: var(--mut); flex: 1 1 160px; }
+  input, select { font: inherit; font-size: 16px; color: var(--fg); background: rgba(0,0,0,.3); border: 1px solid var(--line2); border-radius: 11px;
+    padding: 0 12px; min-height: var(--nd-tap, 44px); width: 100%; }
+  input:focus, select:focus { outline: none; border-color: var(--amber); }
+  .grid { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn { font: inherit; font-weight: 700; min-height: var(--nd-tap, 44px); padding: 0 20px; border-radius: 12px; border: 0; cursor: pointer;
+    background: linear-gradient(135deg, var(--amber), var(--amber-soft)); color: #1a0f04; }
+  .btn.ghost { background: transparent; color: var(--fg); border: 1px solid var(--line2); font-weight: 600; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  .seg { display: flex; background: rgba(0,0,0,.3); border: 1px solid var(--line2); border-radius: 12px; padding: 3px; gap: 3px; }
+  .seg button { flex: 1; font: inherit; font-size: 14px; font-weight: 600; border: 0; border-radius: 9px; min-height: 38px; background: transparent; color: var(--mut); cursor: pointer; }
+  .seg button.on { background: var(--surf2); color: var(--fg); }
+
+  /* lookup result */
+  #lookup-out { margin-top: 12px; }
+  .council { border-left: 3px solid var(--amber); padding: 2px 0 2px 12px; }
+  .council.booked { border-left-color: var(--line2); }
+  .council h3 { margin: 0 0 4px; font-size: 16px; }
+  .council p { margin: 4px 0; font-size: 14px; }
+  .sugg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .sugg button { font: inherit; font-size: 13px; border: 1px solid var(--line2); background: var(--surf2); color: var(--fg); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+
+  details.ref { margin-top: 10px; }
+  details.ref summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--mut); font-weight: 600; }
+  .empty { text-align: center; color: var(--mut); padding: 18px; border: 1px dashed var(--line2); border-radius: 14px; font-size: 14px; }
+  footer { margin-top: 32px; color: var(--mut); font-size: 12px; text-align: center; line-height: 1.6; }
+  .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--surf2); border: 1px solid var(--line2);
+    border-radius: 12px; padding: 10px 16px; font-size: 14px; z-index: 50; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <a class="home" href="/hub/" aria-label="Back to the suite hub">‹</a>
+  <h1>Hard Rubbish</h1>
+  <span class="ver" id="ver"></span>
+</header>
+<main>
+  <section class="card hero" id="hero" aria-live="polite"></section>
+
+  <h2>Find a suburb</h2>
+  <div class="card">
+    <label class="field">Suburb
+      <input id="lookup" type="search" list="suburb-list" placeholder="e.g. Seaford, Lilydale, Toorak" autocomplete="off" />
+    </label>
+    <datalist id="suburb-list"></datalist>
+    <div id="lookup-out"></div>
+  </div>
+
+  <h2>Coming up</h2>
+  <div class="list" id="upcoming"></div>
+
+  <h2>Add to your list</h2>
+  <form class="card" id="add-form" autocomplete="off">
+    <div class="seg" role="tablist" aria-label="Entry type">
+      <button type="button" class="on" data-kind="week">Collection week</button>
+      <button type="button" data-kind="spotted">Spotted piles</button>
+    </div>
+    <div class="grid" style="margin-top:12px">
+      <label class="field">Suburb or street
+        <input id="f-suburb" list="suburb-list" required placeholder="Suburb (add a street if you like)" />
+      </label>
+      <label class="field" id="f-date-wrap">Week starts (Monday)
+        <input id="f-date" type="date" required />
+      </label>
+    </div>
+    <label class="field" style="margin-top:12px">Note (optional)
+      <input id="f-note" placeholder="e.g. from the letterbox flyer, lots of metal" maxlength="140" />
+    </label>
+    <p class="small muted" id="f-hint" style="margin:10px 0 0">Get the week from the council's address lookup or the flyer they mail out about 2 weeks before.</p>
+    <div class="actions"><button class="btn" type="submit">Add</button></div>
+  </form>
+
+  <h2>Your list</h2>
+  <div class="list" id="mine"></div>
+  <div class="actions">
+    <button class="btn ghost" type="button" id="export">Export</button>
+    <button class="btn ghost" type="button" id="import">Import</button>
+    <input type="file" id="import-file" accept="application/json,.json" hidden />
+  </div>
+
+  <h2>How each council does it</h2>
+  <div class="card">
+    <p class="small muted" style="margin:0">Only a few councils still sweep area by area on set weeks. Everywhere else is booked: piles go out when someone books, so they turn up any week and can't be predicted.</p>
+    <details class="ref"><summary>Council reference</summary><div id="ref"></div></details>
+  </div>
+
+  <footer>
+    Council info checked <span id="checked"></span>. Dates marked <b>expected</b> are estimates from last year's round. Always confirm on the council's page.<br />
+    Your list is saved on this device only. Use Export to move it to another phone.
+  </footer>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script src="app.js?v=0.1.1"></script>
+</body>
+</html>
