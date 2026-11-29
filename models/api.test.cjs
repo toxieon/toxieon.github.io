@@ -259,6 +259,24 @@ test("buildHybridPicksUrl hits /api/model-stats/hybrid-picks; omitted from means
   );
 });
 
+
+test("buildPubsheetPicksUrl hits /api/model-stats/pubsheet-picks; omitted from means all history", () => {
+  assert.equal(
+    A.buildPubsheetPicksUrl("https://afl-tipster-bot.onrender.com/", "2026-11-04", "2026-11-29"),
+    "https://afl-tipster-bot.onrender.com/api/model-stats/pubsheet-picks?from=2026-11-04&to=2026-11-29"
+  );
+  assert.equal(
+    A.buildPubsheetPicksUrl("https://afl-tipster-bot.onrender.com/", "", "2026-11-29"),
+    "https://afl-tipster-bot.onrender.com/api/model-stats/pubsheet-picks?to=2026-11-29"
+  );
+  assert.equal(
+    A.buildPubsheetPicksUrl("https://afl-tipster-bot.onrender.com/"),
+    "https://afl-tipster-bot.onrender.com/api/model-stats/pubsheet-picks"
+  );
+  assert.equal(A.PUBSHEET_PICKS_PATH, "/api/model-stats/pubsheet-picks");
+  const u = A.buildPubsheetPicksUrl(A.API_BASE, "2026-11-04", "2026-11-29");
+  assert.equal(new URL(u).searchParams.get("include"), null);
+});
 test("requestHybridPicks times out a hanging fetch via AbortController and setTimeout, not AbortSignal.timeout", async () => {
   const hang = () => new Promise(() => {});
   const r = await A.requestHybridPicks("https://x.invalid/h", "t".repeat(20), { fetch: hang, timeoutMs: 30, sleep: noSleep, maxRetries: 0 });

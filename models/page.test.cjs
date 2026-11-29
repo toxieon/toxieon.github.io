@@ -215,3 +215,47 @@ test("stacked calendar sits after the summary and before best-pick, and renders 
   assert.match(fn, /row\.className = "cal-mini"/);
   assert.match(read("config.js"), /MODELS:\s*\["with_price",\s*"without_price",\s*"agree"\]/);
 });
+
+test("Pub sheet is a lazy signed-in tab and does not change existing sections", () => {
+  assert.match(HTML, /data-page-tab="pubsheet"[^>]*>Pub sheet</);
+  assert.match(HTML, /id="pubsheet-view"/);
+  assert.match(HTML, /id="pubsheet-section"/);
+  assert.match(HTML, /<script src="pubsheet.js\?v=/);
+  const app = read("app.js");
+  assert.match(app, /API\.buildPubsheetPicksUrl/);
+  assert.match(app, /PS\.adaptPubsheetPayload/);
+  assert.match(app, /PS\.computePubsheetTotals/);
+  assert.match(app, /Pub sheet data not available yet/);
+  const start = /function startSignedIn\(\) \{[\s\S]*?\n  \}/.exec(app)[0];
+  assert.doesNotMatch(start, /loadPubsheetPicks\(\)/, "pub sheet is not fetched on page load");
+  assert.match(app, /function loadPubsheetPicks\(/);
+  const setTab = /function setPageTab\([\s\S]*?\n  \}/.exec(app)[0];
+  assert.match(setTab, /loadPubsheetPicks\(\)/);
+  assert.match(setTab, /loadHybridPicks\(\)/);
+  assert.match(read("sw.js"), /pubsheet\.js\?v=/);
+  assert.match(HTML, /id="hybrid-view"/);
+  assert.match(HTML, /id="bestpick-section"/);
+  assert.match(HTML, /id="ladder-section"/);
+  assert.match(HTML, /id="cal-grid"/);
+});
+
+test("pub sheet range starts 4 Nov 2026; load uses requestHybridPicks, always clears the spinner, and maps 404 to the not-available message", () => {
+  assert.match(read("config.js"), /PUBSHEET_PICKS_FROM:\s*"2026-11-04"/);
+  const app = read("app.js");
+  assert.match(app, /CFG\.PUBSHEET_PICKS_FROM/);
+  const load = /async function loadPubsheetPicks\(\) \{[\s\S]*?\n  \}/.exec(app)[0];
+  assert.match(load, /API\.requestHybridPicks/);
+  assert.match(load, /API\.buildPubsheetPicksUrl/);
+  assert.doesNotMatch(load, /API\.requestModelStats/);
+  assert.match(load, /try \{/);
+  assert.match(load, /catch \(err\)/);
+  assert.match(load, /finally/);
+  assert.match(load, /state\.ps\.loading = false/);
+  assert.match(load, /res\.kind === "not_live" \? PS_UNAVAILABLE_MSG/);
+  assert.match(load, /API\.describeHybridError/);
+  assert.match(HTML, /id="ps-retry"/);
+  assert.match(HTML, /id="ps-signin"/);
+  assert.match(HTML, /id="ps-grid"/);
+  assert.match(HTML, /id="ps-totals"/);
+  assert.doesNotMatch(HTML, /id="ps-compare"/);
+});

@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "0.6.1";
+  const APP_VERSION = "0.7.0";
   const CFG = window.ND_MODELS_CONFIG;
   const N = window.NDModelsNormalise;
   const DEMO = window.NDModelsDemo;
@@ -12,6 +12,7 @@
   const FMT = window.NDModelsFormat;
   const BP = window.NDModelsBestPick;
   const HY = window.NDModelsHybrid;
+  const PS = window.NDModelsPubsheet;
 
   const UNAVAILABLE_MSG = "Model stats aren't live yet. Check back after the next TipBot update.";
   const NOT_CONFIGURED_MSG = "Model stats aren't set up on TipBot yet. Check back soon.";
@@ -26,6 +27,7 @@
   const RECON_KEY = "nd_models_include_reconstructed";
   const BP_UNAVAILABLE_MSG = "Best picks not available yet. Check back after the next TipBot update.";
   const HY_UNAVAILABLE_MSG = "HorsePicks AI Hybrid not available yet. Check back after the next TipBot update.";
+  const PS_UNAVAILABLE_MSG = "Pub sheet data not available yet";
   const LADDER_KEY = "nd_models_ladder_v1";
   const LADDER_LOSS_TEXT = {
     reset: "On a loss the ladder resets: the next best pick starts a new ladder at the starting stake, and that stake counts as more cash in.",
@@ -78,6 +80,7 @@
       compareLoading: false, compareError: "",
       hpDays: null, statsPayload: null,
     },
+    ps: { loading: false, error: "", days: null, month: "", fetched: false, signinHint: false },
   };
 
   function isDemoMode() {
@@ -1679,21 +1682,26 @@
     return { from, to };
   }
 
-  /** Switch the signed-in page between Model stats and HorsePicks AI Hybrid. Hybrid is fetched only when this tab is opened. */
+  /** Switch the signed-in page between Model stats, HorsePicks AI Hybrid, and Pub sheet. Hybrid and Pub sheet are fetched only when that tab is opened. */
   function setPageTab(tab) {
-    state.pageTab = tab === "hybrid" ? "hybrid" : "models";
-    const onHybrid = state.pageTab === "hybrid";
+    state.pageTab = tab === "hybrid" || tab === "pubsheet" ? tab : "models";
     document.querySelectorAll("[data-page-tab]").forEach((btn) => {
       const on = btn.getAttribute("data-page-tab") === state.pageTab;
       btn.classList.toggle("on", on);
       btn.setAttribute("aria-selected", on ? "true" : "false");
     });
-    if ($("models-view")) $("models-view").hidden = onHybrid;
-    if ($("hybrid-view")) $("hybrid-view").hidden = !onHybrid;
-    if (!onHybrid) return;
-    const shouldFetch = !state.hy.loading && !state.hy.fetched;
-    if (shouldFetch) loadHybridPicks();
-    else renderHybrid();
+    if ($("models-view")) $("models-view").hidden = state.pageTab !== "models";
+    if ($("hybrid-view")) $("hybrid-view").hidden = state.pageTab !== "hybrid";
+    if ($("pubsheet-view")) $("pubsheet-view").hidden = state.pageTab !== "pubsheet";
+    if (state.pageTab === "hybrid") {
+      const shouldFetch = !state.hy.loading && !state.hy.fetched;
+      if (shouldFetch) loadHybridPicks();
+      else renderHybrid();
+    } else if (state.pageTab === "pubsheet") {
+      const shouldFetch = !state.ps.loading && !state.ps.fetched;
+      if (shouldFetch) loadPubsheetPicks();
+      else renderPubsheet();
+    }
   }
 
   /** GET /api/model-stats/hybrid-picks. Failures stay in this tab; the spinner is always cleared in finally. */
@@ -2115,6 +2123,220 @@
     document.body.classList.add("sheet-open");
   }
 
+
+  /* ---------- Pub sheet tab (lazy; independent of the main stats, best-pick and hybrid requests) ---------- */
+
+  function pubsheetPicksRange() {
+    const to = DATES.todayMelbourneIso();
+    const from = CFG.PUBSHEET_PICKS_FROM || "";
+    return { from, to };
+  }
+
+  /** GET /api/model-stats/pubsheet-picks. Failures stay in this tab; the spinner is always cleared in finally. */
+  async function loadPubsheetPicks() {
+    if (!signedIn() || !PS) return;
+    state.ps.loading = true;
+    state.ps.error = "";
+    state.ps.signinHint = false;
+    renderPubsheet();
+    const { from, to } = pubsheetPicksRange();
+    try {
+      let days = null;
+      if (isDemoMode()) {
+        days = PS.adaptPubsheetPayload(PS.demoPubsheetPicks(from, to)).days;
+      } else {
+        const res = await API.requestHybridPicks(API.buildPubsheetPicksUrl(CFG.API_BASE, from, to), state.token);
+        if (res.kind === "ok") {
+          days = PS.adaptPubsheetPayload(res.data).days;
+        } else {
+          state.ps.error = res.kind === "not_live" ? PS_UNAVAILABLE_MSG : API.describeHybridError(res);
+          state.ps.signinHint = res.kind === "signin";
+          state.ps.days = null;
+          return;
+        }
+      }
+      state.ps.days = days;
+      state.ps.error = "";
+      if (days && !state.ps.month) {
+        const last = days.length ? days[days.length - 1].date : to;
+        state.ps.month = last.slice(0, 7);
+      }
+      renderPubsheet();
+    } catch (err) {
+      state.ps.error = API.describeHybridError(null, err);
+      state.ps.days = null;
+      state.ps.signinHint = false;
+    } finally {
+      state.ps.loading = false;
+      state.ps.fetched = true;
+      renderPubsheet();
+    }
+  }
+
+  function psDayMap() {
+    return new Map((state.ps.days || []).map((d) => [d.date, d]));
+  }
+
+  function renderPubsheet() {
+    const section = $("pubsheet-section");
+    if (!section) return;
+    $("ps-load").hidden = !state.ps.loading;
+    const err = $("ps-error");
+    err.hidden = !state.ps.error || state.ps.loading;
+    $("ps-error-text").textContent = state.ps.error || "";
+    const retry = $("ps-retry");
+    if (retry) retry.hidden = !state.ps.error || state.ps.loading;
+    const signin = $("ps-signin");
+    if (signin) {
+      signin.hidden = !state.ps.signinHint || state.ps.loading;
+      signin.href = API.loginUrl(location.origin);
+    }
+    const has = !!state.ps.days && !state.ps.error;
+    $("ps-body").hidden = !has || state.ps.loading;
+    if (!has) return;
+    if (!state.ps.days.some((d) => d.picks && d.picks.length)) {
+      err.hidden = false;
+      $("ps-error-text").textContent = "No pub sheet picks yet in this range.";
+    }
+    renderPubsheetTotals();
+    renderPubsheetCalendar();
+  }
+
+  function renderPubsheetTotals() {
+    const days = state.ps.days || [];
+    const t = PS.computePubsheetTotals(days);
+    const host = $("ps-totals");
+    host.replaceChildren();
+    host.className = "summary-grid hy-totals";
+    host.setAttribute("aria-label", "Pub sheet totals");
+    host.append(...totalsTiles(t));
+  }
+
+  function renderPubsheetCalendar() {
+    const days = state.ps.days || [];
+    const today = DATES.todayMelbourneIso();
+    const span = PS.dataRange(days, today);
+    const from = span.from || today;
+    const to = span.to && span.to > today ? span.to : today;
+    const ym = state.ps.month || to.slice(0, 7);
+    $("ps-month-label").textContent = monthTitle(ym);
+    $("ps-prev").disabled = !CAL.monthOverlapsRange(CAL.ymAdd(ym, -1), from, to);
+    $("ps-next").disabled = !CAL.monthOverlapsRange(CAL.ymAdd(ym, 1), from, to);
+    const map = psDayMap();
+    const grid = $("ps-grid");
+    grid.replaceChildren();
+    ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach((d) => {
+      const h = document.createElement("div");
+      h.className = "cal-dow";
+      h.textContent = d;
+      grid.appendChild(h);
+    });
+    CAL.buildMonthGrid(ym).forEach((iso) => {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "cal-day bp-day";
+      if (!iso) {
+        cell.classList.add("cal-pad");
+        cell.disabled = true;
+        cell.tabIndex = -1;
+        grid.appendChild(cell);
+        return;
+      }
+      const num = document.createElement("span");
+      num.className = "cal-num";
+      num.textContent = iso.slice(8, 10).replace(/^0/, "");
+      cell.appendChild(num);
+      cell.dataset.date = iso;
+      const day = map.get(iso);
+      const inRange = CAL.dateInRange(iso, from, to);
+      const hasPs = !!(day && day.picks && day.picks.length);
+      if (hasPs) {
+        cell.classList.add("cal-has-data", PS.dayTone(day));
+        const pl = document.createElement("span");
+        pl.className = "hy-pl bp-price";
+        if ((day.wins || 0) + (day.losses || 0) > 0) pl.textContent = fmtPl(day.pl_units);
+        else if (day.pending > 0) pl.textContent = "pend";
+        else pl.textContent = "scr";
+        cell.appendChild(pl);
+        const n = day.picks.length;
+        cell.title = [shortDate(iso), fmtPl(day.pl_units) + "u", n + (n === 1 ? " pick" : " picks")].join(" \u00b7 ");
+        cell.addEventListener("click", () => openPubsheetDay(iso));
+      } else {
+        if (!inRange) cell.classList.add("cal-out");
+        cell.disabled = true;
+      }
+      grid.appendChild(cell);
+    });
+  }
+
+  function openPubsheetDay(date) {
+    const ym = String(date || "").slice(0, 7);
+    if (ym && state.ps.month !== ym) {
+      state.ps.month = ym;
+      renderPubsheetCalendar();
+    }
+    openPubsheetSheet(date);
+  }
+
+  function openPubsheetSheet(date) {
+    const day = psDayMap().get(date);
+    $("day-sheet-title").textContent = "Pub sheet \u00b7 " + shortDate(date);
+    const body = $("day-sheet-body");
+    body.replaceChildren();
+    const picks = day && Array.isArray(day.picks) ? day.picks : [];
+    if (!picks.length) {
+      const card = document.createElement("div");
+      card.className = "day-model card";
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent = "No pub sheet picks this day.";
+      card.appendChild(p);
+      body.appendChild(card);
+    } else {
+      picks.forEach((p) => {
+        const card = document.createElement("div");
+        card.className = "day-model card hy-pick";
+        const h = document.createElement("h3");
+        h.textContent = p.horse;
+        card.appendChild(h);
+        const race = [p.track, Number.isFinite(p.race_no) ? "R" + p.race_no : ""].filter(Boolean).join(" ");
+        card.appendChild(sheetLine("Track / race", race || "\u2014"));
+        const stage = p.price_stage && BP && BP.stageLabel ? BP.stageLabel(p.price_stage) : p.price_stage;
+        const priceLine = sheetLine("Price", Number.isFinite(p.price) ? p.price.toFixed(2) : "\u2014");
+        if (stage) {
+          const note = document.createElement("span");
+          note.className = "muted bp-stage";
+          note.textContent = " " + stage;
+          priceLine.appendChild(note);
+        }
+        card.appendChild(priceLine);
+        const tone = p.result === "won" ? "pos" : p.result === "lost" ? "neg" : "";
+        card.appendChild(sheetLine("Result", resultLabel(p.result), tone));
+        card.appendChild(sheetLine("P/L", Number.isFinite(p.pl_units) ? fmtPl(p.pl_units) + "u" : "\u2014", plClass(p.pl_units)));
+        body.appendChild(card);
+      });
+    }
+    $("day-sheet").hidden = false;
+    document.body.classList.add("sheet-open");
+  }
+
+  function bindPubsheetEvents() {
+    if (!$("pubsheet-section")) return;
+    $("ps-prev").addEventListener("click", () => {
+      state.ps.month = CAL.ymAdd(state.ps.month || pubsheetPicksRange().to.slice(0, 7), -1);
+      renderPubsheetCalendar();
+    });
+    $("ps-next").addEventListener("click", () => {
+      state.ps.month = CAL.ymAdd(state.ps.month || pubsheetPicksRange().to.slice(0, 7), 1);
+      renderPubsheetCalendar();
+    });
+    const retry = $("ps-retry");
+    if (retry) retry.addEventListener("click", () => {
+      state.ps.fetched = false;
+      loadPubsheetPicks();
+    });
+  }
+
   function bindHybridEvents() {
     if (!$("hybrid-section")) return;
     document.querySelectorAll("[data-page-tab]").forEach((btn) => {
@@ -2157,6 +2379,7 @@
     bindBestPickEvents();
     if (HY) state.hy.compare = HY.readCompareChoice(localStorage);
     bindHybridEvents();
+    bindPubsheetEvents();
     const H = window.NDModelsHandoff;
     const authError = H && H.getAuthError ? H.getAuthError() : "";
     if (authError) state.gateMessage = API.describeAuthError(authError);
@@ -2201,7 +2424,7 @@
       syncRangeInputs();
       loadBestPicks(); // own request; a model-stats failure never blanks it
       applyAllTime();
-      if (state.pageTab === "hybrid") setPageTab("hybrid");
+      if (state.pageTab === "hybrid" || state.pageTab === "pubsheet") setPageTab(state.pageTab);
     }
   }
 

@@ -10,19 +10,20 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="manifest" href="manifest.json" />
 <meta name="apple-mobile-web-app-title" content="Models" />
-<script src="handoff.js?v=0.6.1"></script>
-<link rel="stylesheet" href="styles.css?v=0.6.1" />
-<script src="config.js?v=0.6.1"></script>
-<script src="api.js?v=0.6.1"></script>
-<script src="normalise.js?v=0.6.1"></script>
-<script src="calendar.js?v=0.6.1"></script>
-<script src="dates.js?v=0.6.1"></script>
-<script src="format.js?v=0.6.1"></script>
-<script src="bestpick.js?v=0.6.1"></script>
-<script src="hybrid.js?v=0.6.1"></script>
-<script src="demo.js?v=0.6.1"></script>
+<script src="handoff.js?v=0.7.0"></script>
+<link rel="stylesheet" href="styles.css?v=0.7.0" />
+<script src="config.js?v=0.7.0"></script>
+<script src="api.js?v=0.7.0"></script>
+<script src="normalise.js?v=0.7.0"></script>
+<script src="calendar.js?v=0.7.0"></script>
+<script src="dates.js?v=0.7.0"></script>
+<script src="format.js?v=0.7.0"></script>
+<script src="bestpick.js?v=0.7.0"></script>
+<script src="hybrid.js?v=0.7.0"></script>
+<script src="pubsheet.js?v=0.7.0"></script>
+<script src="demo.js?v=0.7.0"></script>
 <script src="../shared/nd-pwa.js" defer></script>
-<script src="app.js?v=0.6.1" defer></script>
+<script src="app.js?v=0.7.0" defer></script>
 </head>
 <body>
 <div class="app">
@@ -49,6 +50,7 @@
     <div class="tabs page-tabs" role="tablist" aria-label="Models views">
       <button type="button" class="tab on" role="tab" id="tab-models" data-page-tab="models" aria-selected="true" aria-controls="models-view">Model stats</button>
       <button type="button" class="tab" role="tab" id="tab-hybrid" data-page-tab="hybrid" aria-selected="false" aria-controls="hybrid-view">HorsePicks AI Hybrid</button>
+      <button type="button" class="tab" role="tab" id="tab-pubsheet" data-page-tab="pubsheet" aria-selected="false" aria-controls="pubsheet-view">Pub sheet</button>
     </div>
 
     <div id="models-view" role="tabpanel" aria-labelledby="tab-models">
@@ -310,6 +312,36 @@
             <button type="button" class="btn calnav" id="hy-next" aria-label="Next month">›</button>
           </div>
           <div id="hy-grid" class="cal-grid bp-grid" role="grid" aria-label="Hybrid picks each day"></div>
+          <ul class="legend bp-legend">
+            <li><span class="swatch bp-sw-won"></span>Won / + units</li>
+            <li><span class="swatch bp-sw-lost"></span>Lost / − units</li>
+            <li><span class="swatch bp-sw-pending"></span>Pending</li>
+            <li><span class="swatch bp-sw-void"></span>Scratched</li>
+          </ul>
+        </div>
+      </section>
+    </section>
+
+    <section id="pubsheet-view" role="tabpanel" aria-labelledby="tab-pubsheet" hidden>
+      <section id="pubsheet-section" class="card bp-panel" aria-labelledby="ps-h">
+        <h2 id="ps-h">Pub sheet</h2>
+        <p class="muted">The 7 am pub sheet TipBot posts. Flat 1u at tip price, backdated as far as the data goes.</p>
+        <p id="ps-load" class="loading" hidden>Loading pub sheet picks…</p>
+        <div id="ps-error" class="banner info hy-error" hidden>
+          <p id="ps-error-text"></p>
+          <div class="hy-error-actions">
+            <button type="button" class="btn" id="ps-retry" hidden>Retry</button>
+            <a class="btn btn-primary" id="ps-signin" hidden>Sign in again</a>
+          </div>
+        </div>
+        <div id="ps-body" hidden>
+          <div id="ps-totals" class="summary-grid hy-totals" aria-label="Pub sheet totals"></div>
+          <div class="cal-head">
+            <button type="button" class="btn calnav" id="ps-prev" aria-label="Previous month">‹</button>
+            <h3 id="ps-month-label" class="bp-month">Month</h3>
+            <button type="button" class="btn calnav" id="ps-next" aria-label="Next month">›</button>
+          </div>
+          <div id="ps-grid" class="cal-grid bp-grid" role="grid" aria-label="Pub sheet picks each day"></div>
           <ul class="legend bp-legend">
             <li><span class="swatch bp-sw-won"></span>Won / + units</li>
             <li><span class="swatch bp-sw-lost"></span>Lost / − units</li>
