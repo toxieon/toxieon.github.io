@@ -13,5 +13,7 @@ window.ND_MODELS_CONFIG = Object.freeze({
   BEST_PICKS_FROM: "2026-11-04",
   /* First HorsePicks AI Hybrid agreeing pick (3 Nov 2026, confirmed by Husker). Omit from for all history. */
   HYBRID_PICKS_FROM: "2026-11-03",
+  /* First pub sheet results day (TipBot 0.91.0, 4 Nov 2026); the 7 am sheet is requested from here. Omit from for all history. */
+  PUBSHEET_PICKS_FROM: "2026-11-04",
   STAKED_SECTION_LABEL: "Since 12 Nov 2026 (stake brackets start)",
 });

@@ -785,6 +785,7 @@ tr.reconstructed td:first-child {
 /* Page view tabs + HorsePicks AI Hybrid (0.5.0) */
 .page-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   margin: 0 0 12px;
 }
@@ -869,7 +870,8 @@ tr.reconstructed td:first-child {
 .hy-cmp-pl.hy-cmp-lost { color: var(--loss); }
 .hy-cmp-pl.hy-cmp-pending { color: var(--placed); }
 .hy-cmp-day { margin-top: 10px; }
-#hy-grid .cal-day.bp-day { min-height: 64px; }
+#hy-grid .cal-day.bp-day,
+#ps-grid .cal-day.bp-day { min-height: 64px; }
 @media (max-width: 420px) {
   .hy-cmp-pl { font-size: 0.62rem; }
 }

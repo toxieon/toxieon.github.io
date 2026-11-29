@@ -16,6 +16,8 @@
   const BEST_PICKS_PATH = "/api/model-stats/best-picks";
   /** HorsePicks tips that matched the With model's top pick that race. Same auth and errors as STATS_PATH. */
   const HYBRID_PICKS_PATH = "/api/model-stats/hybrid-picks";
+  /** The 7 am pub sheet TipBot posts, one day of picks at a time. Same auth and errors as STATS_PATH. */
+  const PUBSHEET_PICKS_PATH = "/api/model-stats/pubsheet-picks";
   /** Longest wait honoured from a 503 {error:"db_busy", retry_after} before the one retry. */
   const RETRY_AFTER_CAP_S = 15;
   const DEFAULT_RETRY_MS = 1500;
@@ -145,6 +147,16 @@
     if (opts.includeAll) params.set("include", "all");
     const q = params.toString();
     return base + HYBRID_PICKS_PATH + (q ? "?" + q : "");
+  }
+
+  /** from and to are optional. An omitted from means all history on TipBot. */
+  function buildPubsheetPicksUrl(apiBase, from, to) {
+    const base = String(apiBase || "").replace(/\/+$/, "");
+    const params = new URLSearchParams();
+    if (from != null && String(from) !== "") params.set("from", from);
+    if (to != null && String(to) !== "") params.set("to", to);
+    const q = params.toString();
+    return base + PUBSHEET_PICKS_PATH + (q ? "?" + q : "");
   }
 
   /** Milliseconds to wait before retrying an unavailable response. 503 {error:"db_busy", retry_after:N}
@@ -325,7 +337,7 @@
     returnToUrl, loginUrl, exchangeCode, exchangeAndStore, describeAuthError,
     readToken, saveToken, clearToken, clearPrimaryToken, buildModelStatsUrl, describeApiError,
     STATS_PATH, CACHE_TTL_MS, classifyStats, requestModelStats, clearStatsCache,
-    BEST_PICKS_PATH, buildBestPicksUrl, HYBRID_PICKS_PATH, buildHybridPicksUrl, retryDelayMs, RETRY_AFTER_CAP_S,
+    BEST_PICKS_PATH, buildBestPicksUrl, HYBRID_PICKS_PATH, buildHybridPicksUrl, PUBSHEET_PICKS_PATH, buildPubsheetPicksUrl, retryDelayMs, RETRY_AFTER_CAP_S,
     requestHybridPicks, describeHybridError, HYBRID_TIMEOUT_MS, HYBRID_DB_BUSY_RETRIES,
   };
 });
