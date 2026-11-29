@@ -239,8 +239,8 @@ test("Pub sheet is a lazy signed-in tab and does not change existing sections", 
   assert.match(HTML, /id="cal-grid"/);
 });
 
-test("pub sheet range starts 4 Nov 2026; load uses requestHybridPicks, always clears the spinner, and maps 404 to the not-available message", () => {
-  assert.match(read("config.js"), /PUBSHEET_PICKS_FROM:\s*"2026-11-04"/);
+test("pub sheet range starts 5 Nov 2026; load uses requestHybridPicks, always clears the spinner, and maps 404 to the not-available message", () => {
+  assert.match(read("config.js"), /PUBSHEET_PICKS_FROM:\s*"2026-11-05"/);
   const app = read("app.js");
   assert.match(app, /CFG\.PUBSHEET_PICKS_FROM/);
   const load = /async function loadPubsheetPicks\(\) \{[\s\S]*?\n  \}/.exec(app)[0];
@@ -258,4 +258,10 @@ test("pub sheet range starts 4 Nov 2026; load uses requestHybridPicks, always cl
   assert.match(HTML, /id="ps-grid"/);
   assert.match(HTML, /id="ps-totals"/);
   assert.doesNotMatch(HTML, /id="ps-compare"/);
+  assert.match(app, /Pub sheet data warming up, retrying/);
+  assert.match(app, /PS_WARMING_RETRIES = 2/);
+  assert.match(load, /PS\.isWarming/);
+  assert.match(load, /PS_WARMING_MSG/);
+  assert.match(app, /PS\.stageLabel\(p\.price_stage, p\.bet_type\)/);
+  assert.match(app, /void: "Void"/);
 });
