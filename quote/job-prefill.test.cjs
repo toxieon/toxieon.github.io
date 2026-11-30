@@ -97,3 +97,12 @@ test("HTML in scope stays literal text", () => {
   assert.equal(r.ok, true);
   assert.equal(r.data.scopeOfWorks, xss);
 });
+
+test("hash clear uses window.history so it is not shadowed by the quotes history array", () => {
+  const start = html.indexOf("function consumeJobPrefillFromHash");
+  const end = html.indexOf("\nfunction quoteInProgressForPrefill");
+  assert.ok(start >= 0 && end > start, "consumeJobPrefillFromHash not found");
+  const src = html.slice(start, end);
+  assert.match(src, /window\.history\.replaceState/);
+  assert.doesNotMatch(src, /(?<!window\.)history\.replaceState/);
+});
