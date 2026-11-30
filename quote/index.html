@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MeZwDQiNlMvcFBYHsKKk5eHiSPaIC8KG3y6MbioYcwg=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com data: blob:; frame-src https://accounts.google.com/gsi/; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-NPI9SCESMogzodarsYZJcV0uzPxLDWe2hYLsMcfkK5I=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com data: blob:; frame-src https://accounts.google.com/gsi/; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
 <link rel="icon" type="image/svg+xml" href="/quote/favicon.svg" />
@@ -1158,7 +1158,7 @@ details.cal-job-edit > summary:hover { color: var(--brand); }
 /* =====================================================
    HARD-CODED CONSTANTS
    ===================================================== */
-const APP_VERSION = "0.2.2";   // see quote/VERSIONING.md
+const APP_VERSION = "0.3.1";   // see quote/VERSIONING.md
 document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("app-version"); if (v) v.textContent = "v" + APP_VERSION; });
 /* ▼▼▼ PASTE YOUR GOOGLE MAPS API KEY BETWEEN THE QUOTES BELOW ▼▼▼ */
 const HARDCODED_MAPS_KEY        = 'AIzaSyDlf9uWhJl1yXwDq8GU8V4p9DDoC1zNn0w';
@@ -2898,6 +2898,140 @@ function openJobHandoff(q, target) {
     p.set('quote', q.id || '');
   }
   window.open('/' + target + '/#' + p.toString(), '_blank', 'noopener');
+}
+
+/* RECEIVER handoff (PropertyMe / job.json v1): opening /quote/#prefill=<payload>
+ * starts a new quote with client, scope, due and work-order ref filled in.
+ * Client-side only — the payload rides in the URL hash (never sent to a server),
+ * same pattern as Quote -> Planner (openJobHandoff above). Tenant is entered
+ * by hand in Quote; job.json tenant is intentionally ignored. */
+const JOB_PREFILL_MAX = 8192;
+
+function jobPrefillClip(v, max) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]+/g, ' ').trim().slice(0, max);
+}
+
+function jobPrefillValidDue(s) {
+  const t = jobPrefillClip(s, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return '';
+  const [y, m, d] = t.split('-').map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return '';
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) return '';
+  return t;
+}
+
+function jobPrefillDecodeJson(raw) {
+  const candidates = [raw];
+  try { candidates.push(decodeURIComponent(raw)); } catch (e) { /* ignore */ }
+  if (!/^\s*\{/.test(raw)) {
+    try {
+      let b64 = raw.replace(/-/g, '+').replace(/_/g, '/');
+      b64 += '='.repeat((4 - (b64.length % 4)) % 4);
+      candidates.push(atob(b64));
+    } catch (e) { /* ignore */ }
+  }
+  for (const s of candidates) {
+    try {
+      const o = JSON.parse(s);
+      if (o && typeof o === 'object' && !Array.isArray(o)) return o;
+    } catch (e) { /* try next */ }
+  }
+  return null;
+}
+
+function parseJobPrefillPayload(encoded) {
+  if (encoded == null || encoded === '') return { ok: false, error: 'empty' };
+  const raw = String(encoded);
+  if (raw.length > JOB_PREFILL_MAX) return { ok: false, error: 'oversize' };
+  const job = jobPrefillDecodeJson(raw);
+  if (!job) return { ok: false, error: 'parse' };
+  // Tenant is entered by hand in Quote; job.json tenant is intentionally ignored.
+  const client = (job.client && typeof job.client === 'object' && !Array.isArray(job.client)) ? job.client : {};
+  const due = jobPrefillValidDue(job.due);
+  const scope = jobPrefillClip(job.scope, 8000);
+  const ref = jobPrefillClip(job.work_order_ref, 120);
+  const agency = jobPrefillClip(job.agency, 120);
+  const source = jobPrefillClip(job.source, 80);
+  const noteLines = [];
+  if (due) noteLines.push('Due: ' + due);
+  if (ref) noteLines.push('Ref: ' + ref);
+  if (agency) noteLines.push('Agency: ' + agency);
+  if (source) noteLines.push('Source: ' + source);
+  const mapped = {
+    client: {
+      name: jobPrefillClip(client.name, 120),
+      phone: jobPrefillClip(client.phone, 40),
+      email: jobPrefillClip(client.email, 160),
+      address: jobPrefillClip(client.address, 200)
+    },
+    scopeOfWorks: scope,
+    notes: noteLines.join('\n')
+  };
+  const hasAny = mapped.client.name || mapped.client.phone || mapped.client.email || mapped.client.address ||
+    mapped.scopeOfWorks || mapped.notes;
+  if (!hasAny) return { ok: false, error: 'empty' };
+  return { ok: true, data: mapped };
+}
+
+let pendingJobPrefill = null;
+let pendingJobPrefillBad = false;
+let jobPrefillApplied = false;
+
+function consumeJobPrefillFromHash() {
+  if (!/(^#|&)prefill=/.test(location.hash)) return;
+  const enc = new URLSearchParams(location.hash.slice(1)).get('prefill');
+  try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ }
+  if (!enc) return;
+  const r = parseJobPrefillPayload(enc);
+  if (r.ok) pendingJobPrefill = r.data;
+  else pendingJobPrefillBad = true;
+}
+
+function quoteInProgressForPrefill(q) {
+  if (!q) return false;
+  if (q.id) return true;
+  const c = q.client || {};
+  return !!(c.name || c.phone || c.email || c.address ||
+    Object.keys(q.itemQty || {}).length || (q.customLines || []).length ||
+    (q.notes && String(q.notes).trim()) || (q.scopeOfWorks && String(q.scopeOfWorks).trim()));
+}
+
+function showJobPrefillNotice(msg) {
+  if (window.NDUI && NDUI.toast) NDUI.toast(msg, { duration: 4200 });
+  else {
+    const el = document.getElementById('draft-indicator') || document.body;
+    if (el.id === 'draft-indicator') { el.textContent = msg; el.classList.add('show'); }
+  }
+}
+
+function applyPendingJobPrefill() {
+  if (!currentUser || jobPrefillApplied) return;
+  if (pendingJobPrefillBad) {
+    showJobPrefillNotice('Could not load job prefill — the link may be invalid.');
+    pendingJobPrefillBad = false;
+    jobPrefillApplied = true;
+    return;
+  }
+  if (!pendingJobPrefill) return;
+  const data = pendingJobPrefill;
+  pendingJobPrefill = null;
+  if (quoteInProgressForPrefill(currentQuote)) {
+    if (!confirm('Replace the current quote with prefilled job details?\n\nAnything not saved will be lost.')) {
+      jobPrefillApplied = true;
+      return;
+    }
+  }
+  currentQuote = blankQuote();
+  currentQuote.client = Object.assign({}, currentQuote.client, data.client);
+  currentQuote.scopeOfWorks = data.scopeOfWorks || '';
+  currentQuote.notes = data.notes || '';
+  clearDraft();
+  hydrateQuoteUI();
+  scheduleDraftSave();
+  jobPrefillApplied = true;
+  const tab = document.querySelector('.tab[data-tab="quote"]');
+  if (tab) tab.click();
 }
 
 async function changeJobStatus(q, target) {
@@ -5989,6 +6123,7 @@ function init() {
       }
     }
   } catch (e) { /* ignore corrupt draft */ }
+  applyPendingJobPrefill();
 }
 
 /* §1.6 suite-wide water-fill sync tube (shared). Binds to the quote write
@@ -5999,6 +6134,7 @@ if (window.NDUI && NDUI.syncTube) {
   });
 }
 
+consumeJobPrefillFromHash();
 /* §4 boot: restore today's unlock (no passcode prompt mid-day) */
 tryRestoreSession();
 </script>

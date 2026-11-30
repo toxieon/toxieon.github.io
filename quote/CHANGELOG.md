@@ -1,3 +1,4 @@
+## 0.3.1 · 2026-11-30 · receiver-prefill · `#prefill=<job.json v1>` in the URL hash (base64url or encodeURIComponent JSON) starts a new quote with client, scope, due date and work-order ref filled in after unlock; tenant is ignored; hash cleared one-shot. Service worker quote-0.3.1
 ## 0.2.2 · 2026-10-27 · csp · Content-Security-Policy <meta> added to the page (script-src limited to this site plus the Google hosts it loads; inline scripts allowed by hash; object-src none, base-uri and form-action self). Service worker quote-0.2.2.
 ## 0.2.1 · 2026-10-17 · scope-of-works · Scope of Works free-text field on each quote (saved locally and in cloud JSON); renders as a titled section on quote and invoice PDFs and image exports after client details, hidden when empty; merge stacks scopes from combined quotes. Service worker quote-0.2.1
 ## 0.1.7 · 2026-10-13 · sw-cache-scope · Service worker quote-0.1.7 deletes only quote-* caches on activate.
