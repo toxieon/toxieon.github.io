@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ssdTuNs0XQXy+LC26DHYlqA5sjsF6xEgRroZJXQ/wYA=' https://accounts.google.com/gsi/client https://apis.google.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com https://drive.google.com https://tile.openstreetmap.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://apis.google.com https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://nominatim.openstreetmap.org data: blob:; frame-src https://accounts.google.com/gsi/ https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-uHtKR+zO8AEWz9RtYtmExWSPv0MRwp/YUo9w3W4flIY=' https://accounts.google.com/gsi/client https://apis.google.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com https://drive.google.com https://tile.openstreetmap.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://apis.google.com https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://nominatim.openstreetmap.org data: blob:; frame-src https://accounts.google.com/gsi/ https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0d0d0d" />
 <title>Timesheet — Neill Data</title>
@@ -16,18 +16,19 @@
 <script src="../shared/nd-auth.js"></script>
 <script src="../shared/nd-ui.js"></script>
 <script src="../shared/nd-recent-jobs.js?v=1"></script>
-<script src="ts-time.js?v=0.7.2"></script>
+<script src="ts-time.js?v=0.8.1"></script>
 <!-- Leaflet 1.9.4, BSD-2-Clause (vendor/leaflet/LICENSE). Tiles © OpenStreetMap contributors. -->
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="ts-map.js?v=0.7.2"></script>
-<script src="ts-clipboard.js?v=0.7.2"></script>
+<script src="ts-map.js?v=0.8.1"></script>
+<script src="ts-clipboard.js?v=0.8.1"></script>
 <script src="../shared/vendor/sheetjs/xlsx.full.min.js"></script>
-<script src="ts-export-xlsx.js?v=0.7.2"></script>
+<script src="ts-export-xlsx.js?v=0.8.1"></script>
+<script src="ts-fuel.js?v=0.8.1"></script>
 <script src="../assets/here.js"></script>
 <script src="../assets/address-autocomplete.js"></script>
-<script src="../shared/nd-site-match.js?v=0.7.2"></script>
-<script src="../shared/nd-gate-codes.js?v=0.7.2"></script>
+<script src="../shared/nd-site-match.js?v=0.8.1"></script>
+<script src="../shared/nd-gate-codes.js?v=0.8.1"></script>
 <script src="../assets/logo.js"></script>
 <script src="../assets/doc-invoice.js"></script>
 <script src="../assets/status-tint.js"></script>
@@ -635,6 +636,7 @@ body.ts-tl-dragging { overscroll-behavior: none; }
         <div class="field row-between" style="margin-top:12px;"><label style="margin:0;">Include commute (History day expand)</label>
           <div class="switch"><input type="checkbox" id="s-includeCommute"><span class="knob"></span></div>
         </div>
+        <button type="button" class="btn btn-ghost btn-block" id="btn-open-fuel" style="margin:12px 0;">Fill-ups &amp; fuel left →</button>
         <p class="muted" style="font-size:11px; margin:0;">Fuel L = km × (L/100km) ÷ 100. Cost = L × $/L. When a workplace / depot is set, each workday routes Home → Depot → job site(s) → Depot → Home (home legs only if Home is also set). Those legs all count as work km unless you mark home ↔ depot private on that day in History. If no depot is set, Include commute still adds Home → first job and last job → Home, as before. Live AU pump prices are not wired in v1 — set $/L here (national averages often sit around $1.80–$2.10/L).</p>
       </div>
     </div>
@@ -730,6 +732,55 @@ body.ts-tl-dragging { overscroll-behavior: none; }
   </div>
 </section>
 
+<section class="view" id="view-fuel">
+  <div class="page">
+    <button type="button" class="btn btn-ghost btn-sm" id="fuel-back" style="margin-bottom:6px;">← Settings</button>
+    <div class="page-title">Fill-ups &amp; fuel left</div>
+    <div class="settings-section">
+      <h3>Fuel left (estimate)</h3>
+      <div class="card" id="fuel-summary"><p class="muted" style="margin:0;">Log a fill-up to start.</p></div>
+    </div>
+    <div class="settings-section">
+      <h3>Log a fill-up</h3>
+      <div class="card">
+        <div class="row">
+          <div class="field" style="flex:1;"><label>Date</label><input type="date" id="fu-date"></div>
+          <div class="field" style="flex:1;"><label>Time</label><input type="time" id="fu-time"></div>
+        </div>
+        <div class="row">
+          <div class="field" style="flex:1;"><label>Litres put in</label><input type="number" inputmode="decimal" step="0.01" min="0" id="fu-litres" placeholder="e.g. 38.42"></div>
+          <div class="field" style="flex:1;"><label>Odometer (km)</label><input type="number" inputmode="numeric" step="1" min="0" id="fu-odo" placeholder="e.g. 61234"></div>
+        </div>
+        <div class="row">
+          <div class="field" style="flex:1;"><label>Paid (c/L)</label><input type="number" inputmode="decimal" step="0.1" min="0" id="fu-cpl" placeholder="e.g. 182.9"></div>
+          <div class="field" style="flex:1;"><label>Station (optional)</label><input type="text" id="fu-station" placeholder="Servo name"></div>
+        </div>
+        <div class="field row-between"><label style="margin:0;">Filled to full</label><div class="switch on"><input type="checkbox" id="fu-full" checked><span class="knob"></span></div></div>
+        <button type="button" class="btn btn-primary btn-block" id="fu-save">Save fill-up</button>
+        <p class="muted" style="font-size:11px; margin:8px 0 0;">Paid c/L is checked against the official Servo Saver price the daily ping used (accuracy log below).</p>
+      </div>
+    </div>
+    <div class="settings-section">
+      <h3>Car</h3>
+      <div class="card">
+        <div class="row">
+          <div class="field" style="flex:1;"><label>Tank size (L)</label><input type="number" step="1" min="1" id="s-fuelTankL"></div>
+          <div class="field" style="flex:1;"><label>Default L/100km</label><input type="number" step="0.1" min="0" id="fu-defaultL"></div>
+        </div>
+        <p class="muted" style="font-size:11px; margin:0;">MG ZS on 91: 48 L for 2017–2024, 55 L for 2025 on. After two full fills (150+ km apart) the measured L/100km replaces the default for fuel left.</p>
+      </div>
+    </div>
+    <div class="settings-section">
+      <h3>Fill-ups</h3>
+      <div class="card" id="fuel-list"><p class="muted" style="margin:0;">None yet.</p></div>
+    </div>
+    <div class="settings-section">
+      <h3>Accuracy log</h3>
+      <div class="card" id="fuel-misses"><p class="muted" style="margin:0;">No comparisons yet. They appear once the Servo Saver key is in and you log c/L paid after a station ping.</p></div>
+    </div>
+  </div>
+</section>
+
 <button id="snap-fab" title="Fill blank clock times">&#8987; Snap times</button>
 <div id="tabbar-root"></div>
 
@@ -799,7 +850,7 @@ body.ts-tl-dragging { overscroll-behavior: none; }
 
 <script>
 /* Timesheet — single-file build. Reads/writes Google Sheets via TsSheets (gapi). */
-const APP_VERSION = '0.7.2';   // see timesheet/VERSIONING.md
+const APP_VERSION = '0.8.1';   // see timesheet/VERSIONING.md
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('app-version'); if (v) v.textContent = 'Timesheet v' + APP_VERSION; });
 
 /* ----- CONFIG ----- */
@@ -833,6 +884,8 @@ window.TIMESHEET_CONFIG = {
     interactiveTimes: true, lowVisColours: false,
     // Travel + fuel (v1). L/100km is the AU-standard efficiency unit.
     fuelLPer100km: 8.5, fuelPricePerLitre: 1.90,
+    // 0.8.1 petrol agent: MG ZS tank. 48 L (2017–2024 NA) until the year is confirmed; 55 L for 2025-on.
+    fuelTankL: 48,
     // Home base for commute legs (History day expand). Include commute defaults OFF.
     homeAddress: '', homeLat: null, homeLng: null, includeCommute: false,
     // Workplace / depot (user-entered; never hardcode an address or coordinates).
@@ -1083,7 +1136,7 @@ window.addEventListener('offline', () => setSyncStatus('pending', 'Offline'));
 /* ----- STATE / SESSIONS ----- */
 const STATE_KEY = 'ts_state_v1';
 const DEFAULT_STATE = () => ({
-  version: 1, sessions: [], jobs: [], payPeriods: [], staticDays: [],
+  version: 1, sessions: [], jobs: [], payPeriods: [], staticDays: [], fillups: [], fuelMisses: [],
   settings: Object.assign({
     employerName: '', employerEmail: '', recipientName: '', recipientEmail: '',
     neillQuoteConnected: false, autoFlagProjects: true, googleEmail: '',
@@ -1375,6 +1428,12 @@ async function pullFromSheet() {
     state.jobs = mergeById(remoteJobs, state.jobs, 'job_id', pending, coerceJob);
     state.staticDays = mergeById(remoteStatic, state.staticDays, 'id', pending, coerceStatic);
     if (!state.currentSession) state.lastClosedSession = state.sessions.find(s => s.time_off) || null;
+    // 0.8.1: fill-ups + accuracy log. Non-fatal so a missing tab never blocks the core pull.
+    try {
+      const [remoteFills, remoteMisses] = await Promise.all([TsSheets.readAll('fillups'), TsSheets.readAll('fuel_misses')]);
+      state.fillups = mergeById(remoteFills, state.fillups || [], 'id', pending, r => r);
+      state.fuelMisses = remoteMisses.filter(r => r.fillup_id);
+    } catch (e) { console.warn('fuel tabs pull failed', e); }
     saveState();
     return true;
   } catch (e) { console.warn('pullFromSheet failed', e); return false; }
@@ -1770,6 +1829,9 @@ const TsSheets = (() => {
     jobs: ['job_id','job_name','address','lat','lng','radius_m','job_type','neill_quote_id','neill_quote_status','first_visit','visit_count','last_visit','user','notes'],
     pay_periods: ['week_start','label'],
     static_days: ['id','name','type','days','clock_on','clock_off','location','active','skips'],
+    // 0.8.1 petrol agent. fillups is written here; fuel_misses is written by the daily Apps Script and only read here.
+    fillups: ['id','date','time','litres','odometer_km','paid_cpl','station','full','user'],
+    fuel_misses: ['fillup_id','date','station','api_station','api_cpl','api_updated_at','paid_cpl','diff_cpl','logged_at'],
     account_link: ['google_email','neill_quote_connected','device_fingerprint','linked_at']
   };
   // Multi-user: each signed-in Google account gets its own tab-set in the one
@@ -4729,6 +4791,106 @@ window.TsLocPicker = TsLocPicker;
   window.Views.jobs = { init, render };
 })();
 
+/* ===== FILL-UPS & FUEL LEFT (0.8.1 petrol agent) =====
+ * Litres + odometer + c/L paid, synced to the `fillups` tab. Fuel-left maths is
+ * TsFuel (ts-fuel.js), the same file the daily Apps Script uses. */
+(function () {
+  const el = (id) => document.getElementById(id);
+  const fmt1 = (n) => (Math.round(Number(n) * 10) / 10).toLocaleString('en-AU');
+  const melbTime = (iso) => { const t = Date.parse(iso); return isFinite(t) ? new Date(t).toLocaleString('en-AU', { timeZone: 'Australia/Melbourne', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) + ' Melbourne' : String(iso || ''); };
+  function fuelOpts(st, extra) {
+    const s = st.settings;
+    return Object.assign({ tankL: s.fuelTankL, lPer100km: s.fuelLPer100km, todayIso: isoDate(new Date()), sessions: st.sessions, settings: s }, extra || {});
+  }
+  function resetForm() {
+    const now = new Date();
+    el('fu-date').value = isoDate(now); el('fu-time').value = hhmm(now);
+    ['fu-litres', 'fu-odo', 'fu-cpl', 'fu-station'].forEach(id => { el(id).value = ''; });
+    el('fu-full').checked = true; el('fu-full').closest('.switch').classList.add('on');
+  }
+  function save() {
+    const litres = parseFloat(el('fu-litres').value), odo = parseFloat(el('fu-odo').value), cpl = parseFloat(el('fu-cpl').value);
+    if (!(litres > 0) || !(odo > 0)) { toast('Enter litres and odometer'); return; }
+    if (cpl && (cpl < 50 || cpl > 500)) { toast('c/L looks off. Enter cents per litre, e.g. 182.9'); return; }
+    const st = getState(); st.fillups = st.fillups || [];
+    const last = TsFuel.normFillups(st.fillups).pop();
+    if (last && odo < last.odometer_km && !confirm('Odometer is lower than the last fill-up (' + last.odometer_km + ' km). Save anyway?')) return;
+    const row = {
+      id: uid(), date: el('fu-date').value || isoDate(new Date()), time: el('fu-time').value || '',
+      litres: Math.round(litres * 100) / 100, odometer_km: Math.round(odo), paid_cpl: cpl > 0 ? Math.round(cpl * 10) / 10 : '',
+      station: el('fu-station').value.trim(), full: !!el('fu-full').checked, user: currentUserId()
+    };
+    st.fillups.push(row); saveState(); queueSheetWrite('fillups', row);
+    const eff = TsFuel.learnLPer100km(st.fillups, st.settings.fuelLPer100km);
+    if (eff.source === 'measured' && eff.lPer100km !== st.settings.fuelLPer100kmMeasured) saveSettings({ fuelLPer100kmMeasured: eff.lPer100km });
+    toast('Fill-up saved'); resetForm(); render();
+  }
+  function remove(id) {
+    const st = getState();
+    if (!confirm('Delete this fill-up?')) return;
+    st.fillups = (st.fillups || []).filter(f => f.id !== id); saveState(); queueSheetDelete('fillups', id); render();
+  }
+  function renderSummary(st) {
+    const odoNow = parseFloat((el('fu-odo-now') || {}).value);
+    const r = TsFuel.fuelLeft(st.fillups || [], fuelOpts(st, { odometerNow: odoNow }));
+    const box = el('fuel-summary');
+    if (!r.known) { box.innerHTML = '<p class="muted" style="margin:0;">Log a fill-up to start. Tank ' + escapeHtml(String(r.tankL)) + ' L, ' + escapeHtml(String(r.eff.lPer100km)) + ' L/100km (default).</p>'; return; }
+    const pct = Math.max(0, Math.min(100, r.pct));
+    box.innerHTML = `
+      <div class="row-between"><div style="font-size:28px;font-weight:600;">${fmt1(r.pct)}%</div><div class="muted">${fmt1(r.litresLeft)} L of ${escapeHtml(String(r.tankL))} L · ~${escapeHtml(String(r.rangeKm))} km</div></div>
+      <div style="height:10px;border-radius:5px;background:var(--line, #2a2f36);margin:8px 0 10px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${r.low ? '#d9534f' : 'var(--accent, #2bb3a3)'};"></div></div>
+      ${r.low ? '<div style="color:#d9534f;font-weight:600;margin-bottom:6px;">Under ' + escapeHtml(String(r.lowPct)) + '%: time to fill up.</div>' : ''}
+      <div class="muted" style="font-size:12px;line-height:1.5;">
+        ${fmt1(r.afterFillL)} L after the ${escapeHtml(r.lastFill.date)} fill (${r.lastFill.full ? 'filled to full' : 'top-up'})<br>
+        − ${fmt1(r.kmSince)} km since (${escapeHtml(r.kmMethod)}) × ${escapeHtml(String(r.eff.lPer100km))} L/100km ÷ 100 = ${fmt1(r.usedL)} L<br>
+        L/100km: ${r.eff.source === 'measured' ? 'measured over ' + fmt1(r.eff.km) + ' km (' + r.eff.fills + ' fills)' : 'default, until two full fills 150+ km apart'}${r.uncertain ? '<br>First fill was a top-up, so this is a rough guess until a full fill.' : ''}
+      </div>
+      <div class="field" style="margin:10px 0 0;"><label>Odometer now (optional, sharper estimate)</label><input type="number" inputmode="numeric" id="fu-odo-now" value="${isFinite(odoNow) ? odoNow : ''}" placeholder="km on the dash"></div>`;
+    el('fu-odo-now').addEventListener('change', () => renderSummary(getState()));
+  }
+  function renderList(st) {
+    const fills = TsFuel.normFillups(st.fillups || []).reverse();
+    const box = el('fuel-list');
+    if (!fills.length) { box.innerHTML = '<p class="muted" style="margin:0;">None yet.</p>'; return; }
+    box.innerHTML = fills.slice(0, 50).map((f, i) => {
+      const prev = fills[i + 1];
+      const km = prev ? f.odometer_km - prev.odometer_km : null;
+      return `<div class="row-between" style="padding:8px 0;border-bottom:1px solid var(--line, #2a2f36);gap:8px;">
+        <div><div style="font-weight:500;">${escapeHtml(f.date)} · ${fmt1(f.litres)} L${f.full ? '' : ' (top-up)'}</div>
+        <div class="muted" style="font-size:12px;">${escapeHtml(String(f.odometer_km))} km${km !== null ? ' (+' + escapeHtml(String(km)) + ')' : ''}${f.paid_cpl > 0 ? ' · ' + fmt1(f.paid_cpl) + ' c/L' : ''}${f.station ? ' · ' + escapeHtml(f.station) : ''}</div></div>
+        <button type="button" class="btn btn-ghost btn-sm" data-fuel-del="${escapeHtml(f.id)}">Delete</button></div>`;
+    }).join('');
+    box.querySelectorAll('[data-fuel-del]').forEach(b => b.addEventListener('click', () => remove(b.dataset.fuelDel)));
+  }
+  function renderMisses(st) {
+    const rows = (st.fuelMisses || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    if (!rows.length) return;
+    const diffs = rows.map(r => parseFloat(r.diff_cpl)).filter(isFinite);
+    const avgAbs = diffs.length ? diffs.reduce((a, b) => a + Math.abs(b), 0) / diffs.length : 0;
+    el('fuel-misses').innerHTML = `<div class="muted" style="font-size:12px;margin-bottom:6px;">Paid minus official (≈ day-old) price. Average miss ${fmt1(avgAbs)} c/L over ${diffs.length}.</div>` +
+      rows.slice(0, 20).map(r => `<div class="row-between" style="padding:6px 0;border-bottom:1px solid var(--line, #2a2f36);font-size:13px;">
+        <div>${escapeHtml(String(r.date))} · ${escapeHtml(String(r.api_station || r.station || ''))}<div class="muted" style="font-size:11px;">paid ${escapeHtml(String(r.paid_cpl))} vs ${escapeHtml(String(r.api_cpl))} c/L (updatedAt ${escapeHtml(melbTime(r.api_updated_at))})</div></div>
+        <div style="font-weight:600;">${parseFloat(r.diff_cpl) > 0 ? '+' : ''}${escapeHtml(String(r.diff_cpl))}</div></div>`).join('');
+  }
+  function render() {
+    const st = getState(); const s = st.settings;
+    el('s-fuelTankL').value = s.fuelTankL ?? 48;
+    el('fu-defaultL').value = s.fuelLPer100km ?? 8.5;
+    renderSummary(st); renderList(st); renderMisses(st);
+  }
+  function init() {
+    if (!el('view-fuel')) return;
+    resetForm();
+    el('fu-save').addEventListener('click', save);
+    el('fu-full').addEventListener('change', () => el('fu-full').closest('.switch').classList.toggle('on', el('fu-full').checked));
+    el('fuel-back').addEventListener('click', () => showView('settings'));
+    el('btn-open-fuel').addEventListener('click', () => showView('fuel'));
+    el('s-fuelTankL').addEventListener('change', () => { const v = parseFloat(el('s-fuelTankL').value); if (v > 0) { saveSettings({ fuelTankL: v }); render(); } });
+    el('fu-defaultL').addEventListener('change', () => { const v = parseFloat(el('fu-defaultL').value); if (v > 0) { saveSettings({ fuelLPer100km: v }); render(); } });
+  }
+  window.Views.fuel = { init, render };
+})();
+
 /* ===== APP SHELL ===== */
 const NAV_ITEMS = [ // §3.3: Clock · History · Log book · Settings (Export merged into History)
   { view: 'clock', label: 'Clock', icon: 'M12 2v4M12 18v4M2 12h4M18 12h4M12 7a5 5 0 100 10 5 5 0 000-10z' },
@@ -4982,7 +5144,7 @@ async function bootApp() {
   runStartFinishMigration({ refresh: false });  // 0.2.1 — views aren't initialised yet; before the missed clock-off snap so it uses the new finish
   reconcileOpenSessions();   // §54 — snap any missed clock-offs before rendering
   const snapFab = document.getElementById('snap-fab'); if (snapFab) snapFab.addEventListener('click', snapTimes);
-  window.Views.clock.init(); window.Views.history.init(); window.Views.jobs.init(); window.Views.settings.init();
+  window.Views.clock.init(); window.Views.history.init(); window.Views.jobs.init(); window.Views.settings.init(); window.Views.fuel.init();
   if (window.TsGateCodes) TsGateCodes.init();
   showView('clock');
   await flushQueueOnNextOpen();
