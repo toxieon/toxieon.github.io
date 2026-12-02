@@ -775,6 +775,9 @@ tr.reconstructed td:first-child {
 .ladder-table th:nth-child(3), .ladder-table th:nth-child(4), .ladder-table th:nth-child(6) { text-align: right; font-variant-numeric: tabular-nums; }
 .ladder-table tr.row-nobet td { color: var(--muted); }
 .ladder-table td:nth-child(7), .ladder-table th:nth-child(7) { text-align: right; font-variant-numeric: tabular-nums; }
+.pm-table td:nth-child(n+2):nth-child(-n+3) { white-space: normal; min-width: 5.5em; }
+.pm-table td:nth-child(5), .pm-table th:nth-child(5) { text-align: right; font-variant-numeric: tabular-nums; }
+.pm-table td:nth-child(3), .pm-table th:nth-child(3), .pm-table td:nth-child(4), .pm-table th:nth-child(4) { text-align: left; }
 .ladder-table.no-bank td:nth-child(7), .ladder-table.no-bank th:nth-child(7) { display: none; }
 @media (max-width: 420px) {
   .ladder-table { font-size: 0.7rem; }
