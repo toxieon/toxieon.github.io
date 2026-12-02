@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "0.8.0";
+  const APP_VERSION = "0.9.0";
   const CFG = window.ND_MODELS_CONFIG;
   const N = window.NDModelsNormalise;
   const DEMO = window.NDModelsDemo;
@@ -1436,6 +1436,7 @@
     const has = !!state.bp.days && !state.bp.error;
     $("bp-body").hidden = !has || state.bp.loading;
     $("ladder-section").hidden = !has || state.bp.loading;
+    $("placemulti-section").hidden = true;
     if (!has) return;
     if (!state.bp.days.some((d) => d.pick)) {
       err.hidden = false;
@@ -1443,6 +1444,7 @@
     }
     renderBpCalendar();
     renderLadder();
+    renderPlaceMulti();
   }
 
   function renderBpCalendar() {
@@ -1646,6 +1648,43 @@
         const td = document.createElement("td");
         td.textContent = txt;
         if (i === 4) td.className = row.result === "won" ? "pos" : row.result === "lost" ? "neg" : "";
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+  }
+
+  const fmtUnits = (n) => (Number.isFinite(n) ? (n > 0 ? "+" : n < 0 ? "−" : "") + Math.abs(n).toFixed(2) + "u" : "—");
+
+  function pmLeg(horse, price, finish) {
+    const px = Number.isFinite(price) ? price.toFixed(2) : "—";
+    const fin = Number.isFinite(finish) ? " · " + finish + (finish === 1 ? "st" : finish === 2 ? "nd" : finish === 3 ? "rd" : "th") : "";
+    return (horse || "—") + " " + px + fin;
+  }
+
+  function renderPlaceMulti() {
+    const sec = $("placemulti-section");
+    const r = BP.computePlaceMulti(state.bp.days || []);
+    sec.hidden = state.bp.loading || !r.available;
+    if (sec.hidden) return;
+    $("pm-summary").replaceChildren(
+      summaryTile("Strike", r.n ? r.wins + " / " + r.n + " (" + fmtPct(r.strike * 100) + ")" : "—"),
+      summaryTile("P&L (1u flat)", fmtUnits(r.pl), plClass(r.pl)),
+      summaryTile("ROI", r.n ? (r.roi > 0 ? "+" : r.roi < 0 ? "−" : "") + fmtPct(Math.abs(r.roi) * 100) : "—", plClass(r.pl)),
+      summaryTile("Days", r.n + " counted · " + r.voids + " void" + (r.pending ? " · " + r.pending + " pending" : ""))
+    );
+    const tbody = $("pm-body");
+    tbody.replaceChildren();
+    r.rows.slice().reverse().forEach((row) => {
+      const tr = document.createElement("tr");
+      tr.className = "ladder-row" + (row.status === "void" || row.status === "pending" ? " row-nobet" : "");
+      const result = row.status === "won" ? "Won" : row.status === "lost" ? "Lost" : row.status === "pending" ? "Pending" : "Void · " + row.why;
+      const cells = [shortDate(row.date), pmLeg(row.a.horse, row.a.price, row.a.finish), row.b ? pmLeg(row.b.horse, row.b.price, row.b.finish) : "—",
+        result, row.ret != null ? fmtUnits(row.ret) : "—"];
+      cells.forEach((txt, i) => {
+        const td = document.createElement("td");
+        td.textContent = txt;
+        if (i === 3) td.className = row.status === "won" ? "pos" : row.status === "lost" ? "neg" : "";
         tr.appendChild(td);
       });
       tbody.appendChild(tr);

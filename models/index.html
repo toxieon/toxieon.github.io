@@ -10,20 +10,20 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="manifest" href="manifest.json" />
 <meta name="apple-mobile-web-app-title" content="Models" />
-<script src="handoff.js?v=0.8.0"></script>
-<link rel="stylesheet" href="styles.css?v=0.8.0" />
-<script src="config.js?v=0.8.0"></script>
-<script src="api.js?v=0.8.0"></script>
-<script src="normalise.js?v=0.8.0"></script>
-<script src="calendar.js?v=0.8.0"></script>
-<script src="dates.js?v=0.8.0"></script>
-<script src="format.js?v=0.8.0"></script>
-<script src="bestpick.js?v=0.8.0"></script>
-<script src="hybrid.js?v=0.8.0"></script>
-<script src="pubsheet.js?v=0.8.0"></script>
-<script src="demo.js?v=0.8.0"></script>
+<script src="handoff.js?v=0.9.0"></script>
+<link rel="stylesheet" href="styles.css?v=0.9.0" />
+<script src="config.js?v=0.9.0"></script>
+<script src="api.js?v=0.9.0"></script>
+<script src="normalise.js?v=0.9.0"></script>
+<script src="calendar.js?v=0.9.0"></script>
+<script src="dates.js?v=0.9.0"></script>
+<script src="format.js?v=0.9.0"></script>
+<script src="bestpick.js?v=0.9.0"></script>
+<script src="hybrid.js?v=0.9.0"></script>
+<script src="pubsheet.js?v=0.9.0"></script>
+<script src="demo.js?v=0.9.0"></script>
 <script src="../shared/nd-pwa.js" defer></script>
-<script src="app.js?v=0.8.0" defer></script>
+<script src="app.js?v=0.9.0" defer></script>
 </head>
 <body>
 <div class="app">
@@ -174,6 +174,20 @@
             <tr><th>Date</th><th>Horse</th><th>Price</th><th>Stake</th><th>Result</th><th>Bank after</th><th class="ladder-col-banked">Banked</th></tr>
           </thead>
           <tbody id="ladder-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="placemulti-section" class="card" aria-labelledby="pm-h" hidden>
+      <h2 id="pm-h">Top-2 place multi</h2>
+      <p class="hint">Each day's best pick to place × its 7am runner-up to place, from different races, 1u flat. Both placed returns place price × place price − 1; otherwise −1u. Place price is the tote dividend, or the closing fixed place when there is none. Days with no runner-up, the same race, or no place market on either leg are void, and pending days are not counted.</p>
+      <div id="pm-summary" class="summary-grid ladder-summary"></div>
+      <div class="ladder-table-wrap">
+        <table class="breakdown-table ladder-table pm-table">
+          <thead>
+            <tr><th>Date</th><th>Best</th><th>Runner-up</th><th>Result</th><th>P/L</th></tr>
+          </thead>
+          <tbody id="pm-body"></tbody>
         </table>
       </div>
     </section>

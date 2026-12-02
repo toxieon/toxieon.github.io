@@ -53,9 +53,29 @@
     if (raw.pick === null || !horse) return { date, pick: null };
     let pWin = num(src.p_win);
     if (pWin !== null && pWin > 1) pWin = pWin / 100;
+    const hasPlace = "positions_paid" in src || "ru_runner_id" in src;
+    const placeLeg = (pre) => ({
+      finish: num(src[pre + "finish"]),
+      placed: typeof src[pre + "placed"] === "boolean" ? src[pre + "placed"] : null,
+      place_price: num(src[pre + "place_price"]),
+      place_source: src[pre + "place_source"] ? String(src[pre + "place_source"]) : "",
+      starters: num(src[pre + "starters"]),
+      positions_paid: num(src[pre + "positions_paid"]),
+    });
+    const ruHorse = String(src.ru_runner_name || "").trim();
+    const place = hasPlace ? {
+      place: placeLeg(""),
+      ru: ruHorse || src.ru_runner_id ? {
+        horse: ruHorse,
+        track: String(src.ru_track || "").trim(),
+        race_no: num(src.ru_race_number),
+        price: num(src.ru_price),
+        place: placeLeg("ru_"),
+      } : null,
+    } : null;
     return {
       date,
-      pick: {
+      pick: Object.assign({
         horse,
         track: String(src.track || "").trim(),
         race_no: num(src.race_no != null ? src.race_no : src.race_number),
@@ -66,7 +86,7 @@
         pl_units: num(src.pl_units),
         model: src.model ? String(src.model) : "",
         stage: src.stage ? String(src.stage) : "",
-      },
+      }, place),
     };
   }
 
@@ -237,6 +257,74 @@
     };
   }
 
+  /**
+   * Top-2 place multi: each day's official best pick to place x its 7am runner-up to place, 1u flat.
+   * Official legs only, no substitutes. Both legs placed = win, return place_price x ru_place_price - 1;
+   * otherwise -1u. A day is void (not counted) when there is no runner-up, both legs are in the same
+   * race, or either leg has no place market (fewer than 2 places paid, no place price on a placed
+   * leg, or a scratched/abandoned leg). A pending leg leaves the day pending (not counted).
+   * Needs TipBot 0.111.1 place fields on best-picks; days without them are skipped.
+   */
+  function legState(leg) {
+    if (!leg) return { s: "void", why: "no place data" };
+    if (leg.positions_paid == null && leg.placed == null) return { s: "pending", why: "" };
+    if (leg.positions_paid != null && leg.positions_paid < 2) return { s: "void", why: "no place market" };
+    if (leg.placed == null) return { s: "pending", why: "" };
+    if (leg.placed === false && leg.place_price == null && leg.finish == null) return { s: "void", why: "scratched or abandoned" };
+    if (leg.positions_paid == null) return { s: "void", why: "no place market" };
+    if (leg.placed === true && !(leg.place_price >= 1)) return { s: "void", why: "no place price" };
+    return { s: leg.placed ? "placed" : "unplaced", why: "" };
+  }
+
+  function sameRace(a, b) {
+    return !!a.track && a.track.toLowerCase() === b.track.toLowerCase() && a.race_no != null && a.race_no === b.race_no;
+  }
+
+  function computePlaceMulti(days) {
+    const rows = [];
+    let wins = 0, losses = 0, voids = 0, pending = 0, pl = 0;
+    let available = false;
+    for (const day of days || []) {
+      const pick = day && day.pick;
+      if (!pick || !pick.place) continue;
+      available = true;
+      const a = pick.place;
+      const ru = pick.ru;
+      const row = { date: day.date, status: "void", why: "", a: { horse: pick.horse, price: a.place_price, finish: a.finish },
+        b: ru ? { horse: ru.horse, price: ru.place.place_price, finish: ru.place.finish } : null, ret: null };
+      if (!ru) {
+        row.why = "no runner-up";
+      } else if (sameRace(pick, ru)) {
+        row.why = "same race";
+      } else {
+        const la = legState(a);
+        const lb = legState(ru.place);
+        const bad = [la, lb].find((x) => x.s === "void");
+        if (bad) row.why = bad.why;
+        else if (la.s === "pending" || lb.s === "pending") row.status = "pending";
+        else if (la.s === "placed" && lb.s === "placed") {
+          row.status = "won";
+          row.ret = a.place_price * ru.place.place_price - 1;
+        } else {
+          row.status = "lost";
+          row.ret = -1;
+        }
+      }
+      if (row.status === "won") { wins++; pl += row.ret; }
+      else if (row.status === "lost") { losses++; pl += row.ret; }
+      else if (row.status === "void") voids++;
+      else pending++;
+      rows.push(row);
+    }
+    const n = wins + losses;
+    return {
+      available, rows, wins, losses, n, voids, pending,
+      pl: round2(pl),
+      strike: n ? wins / n : null,
+      roi: n ? round2(pl) / n : null,
+    };
+  }
+
   /** Synthetic days for localhost ?demo=1 only. Obviously fake names. */
   function demoBestPicks(from, to) {
     const horses = ["Demo Dasher", "Fake Flyer", "Sample Sprinter", "Test Trotter", "Mock Meteor"];
@@ -257,5 +345,5 @@
     return { ok: true, days };
   }
 
-  return { resultCode, stageLabel, normaliseDay, normaliseBestPicks, earliestPickDate, computeLadder, demoBestPicks, round2, LOSS_RULES };
+  return { resultCode, stageLabel, normaliseDay, normaliseBestPicks, earliestPickDate, computeLadder, computePlaceMulti, demoBestPicks, round2, LOSS_RULES };
 });
