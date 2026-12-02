@@ -106,13 +106,22 @@
    *  pending    shown, not counted, bank unchanged
    * A won pick with no usable price (missing or ≤ 1) is treated as no bet.
    * Cash in = starting stake × ladders started (a ladder starts when its first bet is placed).
+   * Banking (opts.bankAfterWins = N, off by default): after N straight wins in the current ladder,
+   * all profit above the starting stake is banked and the starting stake stays in play; the ladder's
+   * win count then restarts. Banked money never goes back in play. Net = bank + banked − cash in.
+   * Same maths as TipBot's #ladder-challenge (ladder_challenge.py settle). When banking is on, the
+   * first pending pick stops the ladder (later days are shown, not counted), as that tracker does.
    */
   function computeLadder(days, opts) {
     const o = opts || {};
     const stake = round2(Math.max(0, num(o.stake) || 0));
     const onLoss = LOSS_RULES.includes(o.onLoss) ? o.onLoss : "reset";
     const start = ISO.test(String(o.startDate || "")) ? o.startDate : earliestPickDate(days);
+    const bankN = Number.isInteger(o.bankAfterWins) && o.bankAfterWins > 0 ? o.bankAfterWins : 0;
     const rows = [];
+    let banked = 0;
+    let run = 0; // straight wins in the current ladder since it started or last banked
+    let waiting = false; // banking on and an earlier pick is still pending
     let bank = stake;
     let needNewLadder = true; // the first bet starts ladder 1
     let ladders = 0;
@@ -128,7 +137,8 @@
       if (!day || (start && day.date < start)) continue;
       const pick = day.pick;
       const row = { date: day.date, horse: pick ? pick.horse : "", price: pick ? pick.price : null,
-        stake: null, result: pick ? pick.result : "none", bankAfter: null, note: "", ladder: ladders || 1 };
+        stake: null, result: pick ? pick.result : "none", bankAfter: null, note: "", ladder: ladders || 1,
+        banked: 0, bankedTotal: banked };
       if (busted) {
         row.note = "stopped";
         row.bankAfter = 0;
@@ -136,11 +146,18 @@
         continue;
       }
       const waitingBank = needNewLadder ? stake : bank;
+      if (waiting) {
+        row.note = "after a pending pick, not counted";
+        row.bankAfter = needNewLadder && ladders > 0 ? 0 : waitingBank;
+        rows.push(row);
+        continue;
+      }
       if (!pick) {
         row.note = "no pick, bank carries";
       } else if (pick.result === "pending") {
         row.note = "pending, not counted";
         pending++;
+        if (bankN) waiting = true;
       } else if (pick.result === "scratched" || pick.result === "abandoned") {
         row.note = pick.result + ", bank carries";
       } else if (pick.result === "won" && !(pick.price > 1)) {
@@ -153,6 +170,7 @@
           if (ladders > 1) resets++;
           bank = stake;
           needNewLadder = false;
+          run = 0;
           if (stake > peak) peak = stake;
         }
         row.ladder = ladders;
@@ -161,11 +179,23 @@
           bank = round2(bank * pick.price);
           wins++;
           streak++;
+          run++;
           if (streak > bestStreak) bestStreak = streak;
+          if (bankN && run >= bankN) {
+            const profit = round2(bank - stake);
+            if (profit > 0) {
+              banked = round2(banked + profit);
+              bank = stake;
+              run = 0;
+              row.banked = profit;
+              row.note = "banked $" + profit.toFixed(2) + ", $" + stake.toFixed(2) + " stays in play";
+            }
+          }
         } else {
           bank = 0;
           losses++;
           streak = 0;
+          run = 0;
           if (onLoss === "stop") {
             busted = true;
             row.note = "ladder busted";
@@ -176,6 +206,7 @@
         }
         if (bank > peak) peak = bank;
         row.bankAfter = bank;
+        row.bankedTotal = banked;
         rows.push(row);
         continue;
       }
@@ -195,7 +226,9 @@
       resets,
       laddersStarted: ladders,
       cashIn,
-      netProfit: round2((ladders === 0 ? 0 : bank) - cashIn),
+      banked,
+      bankAfterWins: bankN,
+      netProfit: round2((ladders === 0 ? 0 : bank) + banked - cashIn),
       busted,
       awaitingNewLadder: onLoss === "reset" && needNewLadder && ladders > 0,
       wins,
