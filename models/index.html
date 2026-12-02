@@ -10,20 +10,20 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="manifest" href="manifest.json" />
 <meta name="apple-mobile-web-app-title" content="Models" />
-<script src="handoff.js?v=0.7.1"></script>
-<link rel="stylesheet" href="styles.css?v=0.7.1" />
-<script src="config.js?v=0.7.1"></script>
-<script src="api.js?v=0.7.1"></script>
-<script src="normalise.js?v=0.7.1"></script>
-<script src="calendar.js?v=0.7.1"></script>
-<script src="dates.js?v=0.7.1"></script>
-<script src="format.js?v=0.7.1"></script>
-<script src="bestpick.js?v=0.7.1"></script>
-<script src="hybrid.js?v=0.7.1"></script>
-<script src="pubsheet.js?v=0.7.1"></script>
-<script src="demo.js?v=0.7.1"></script>
+<script src="handoff.js?v=0.8.0"></script>
+<link rel="stylesheet" href="styles.css?v=0.8.0" />
+<script src="config.js?v=0.8.0"></script>
+<script src="api.js?v=0.8.0"></script>
+<script src="normalise.js?v=0.8.0"></script>
+<script src="calendar.js?v=0.8.0"></script>
+<script src="dates.js?v=0.8.0"></script>
+<script src="format.js?v=0.8.0"></script>
+<script src="bestpick.js?v=0.8.0"></script>
+<script src="hybrid.js?v=0.8.0"></script>
+<script src="pubsheet.js?v=0.8.0"></script>
+<script src="demo.js?v=0.8.0"></script>
 <script src="../shared/nd-pwa.js" defer></script>
-<script src="app.js?v=0.7.1" defer></script>
+<script src="app.js?v=0.8.0" defer></script>
 </head>
 <body>
 <div class="app">
@@ -141,15 +141,23 @@
 
     <section id="ladder-section" class="card" aria-labelledby="ladder-h" hidden>
       <h2 id="ladder-h">Ladder calculator</h2>
-      <p class="hint" id="ladder-rule">Each day the whole bank goes on that day's best pick. A win makes the bank stake × price ($20 at 1.5 = $30, then at 2.0 = $60). Scratched, abandoned and no-pick days carry the bank over with no bet. Pending days aren't counted.</p>
+      <p class="hint" id="ladder-rule">Each day the whole bank goes on that day's best pick. A win makes the bank stake × price ($100 at 1.5 = $150, then at 2.0 = $300). Scratched, abandoned and no-pick days carry the bank over with no bet. Pending days aren't counted.</p>
       <div class="ladder-inputs">
         <label class="ladder-field" for="ladder-start">Start date
           <input type="date" id="ladder-start" />
         </label>
         <label class="ladder-field" for="ladder-stake">Starting stake ($)
-          <input type="number" id="ladder-stake" inputmode="decimal" min="1" step="1" value="20" />
+          <input type="number" id="ladder-stake" inputmode="decimal" min="1" step="1" value="100" />
         </label>
       </div>
+      <div class="ladder-loss" role="group" aria-label="Banking">
+        <span class="muted">Banking</span>
+        <div class="model-pick">
+          <button type="button" class="tab on" data-ladder-bank="3">Bank after 3 wins</button>
+          <button type="button" class="tab" data-ladder-bank="0">No banking</button>
+        </div>
+      </div>
+      <p class="hint" id="ladder-bank-rule"></p>
       <div class="ladder-loss" role="group" aria-label="On a loss">
         <span class="muted">On a loss</span>
         <div class="model-pick">
@@ -161,9 +169,9 @@
       <div id="ladder-summary" class="summary-grid ladder-summary"></div>
       <p id="ladder-empty" class="empty" hidden>No best picks from this start date yet.</p>
       <div class="ladder-table-wrap">
-        <table class="breakdown-table ladder-table">
+        <table class="breakdown-table ladder-table" id="ladder-table">
           <thead>
-            <tr><th>Date</th><th>Horse</th><th>Price</th><th>Stake</th><th>Result</th><th>Bank after</th></tr>
+            <tr><th>Date</th><th>Horse</th><th>Price</th><th>Stake</th><th>Result</th><th>Bank after</th><th class="ladder-col-banked">Banked</th></tr>
           </thead>
           <tbody id="ladder-body"></tbody>
         </table>

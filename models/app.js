@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "0.7.1";
+  const APP_VERSION = "0.8.0";
   const CFG = window.ND_MODELS_CONFIG;
   const N = window.NDModelsNormalise;
   const DEMO = window.NDModelsDemo;
@@ -31,7 +31,8 @@
   const PS_WARMING_MSG = "Pub sheet data warming up, retrying";
   const PS_WARMING_RETRIES = 2;
   const PS_WARMING_WAIT_MS = 2000;
-  const LADDER_KEY = "nd_models_ladder_v1";
+  const LADDER_KEY = "nd_models_ladder_v2";
+  const LADDER_BANK_WINS = 3;
   const LADDER_LOSS_TEXT = {
     reset: "On a loss the ladder resets: the next best pick starts a new ladder at the starting stake, and that stake counts as more cash in.",
     stop: "On a loss the ladder stops (busted): the bank is gone and later picks aren't bet.",
@@ -75,7 +76,7 @@
     includeReconstructed: false,
     reconstructedAvailable: null,
     bp: { loading: false, error: "", days: null, month: "" },
-    ladder: { start: "", stake: 20, onLoss: "reset" },
+    ladder: { start: "", stake: 100, onLoss: "reset", bankAfterWins: LADDER_BANK_WINS },
     pageTab: "models",
     hy: {
       loading: false, error: "", days: null, month: "", fetched: false,
@@ -1566,6 +1567,7 @@
         const st = Number(raw.stake);
         if (Number.isFinite(st) && st > 0) state.ladder.stake = st;
         if (BP.LOSS_RULES.includes(raw.onLoss)) state.ladder.onLoss = raw.onLoss;
+        if (raw.bankAfterWins === 0 || raw.bankAfterWins === LADDER_BANK_WINS) state.ladder.bankAfterWins = raw.bankAfterWins;
       }
     } catch (e) { /* ignore */ }
   }
@@ -1600,10 +1602,22 @@
       b.classList.toggle("on", b.getAttribute("data-ladder-loss") === state.ladder.onLoss);
     });
     $("ladder-loss-rule").textContent = LADDER_LOSS_TEXT[state.ladder.onLoss];
-    const r = BP.computeLadder(days, { startDate: start, stake: state.ladder.stake, onLoss: state.ladder.onLoss });
+    const banking = state.ladder.bankAfterWins > 0;
+    document.querySelectorAll("[data-ladder-bank]").forEach((b) => {
+      b.classList.toggle("on", Number(b.getAttribute("data-ladder-bank")) === state.ladder.bankAfterWins);
+    });
+    const stakeTxt = fmtMoney(state.ladder.stake);
+    $("ladder-bank-rule").textContent = banking
+      ? "After " + LADDER_BANK_WINS + " straight wins in a ladder, all profit above " + stakeTxt + " is banked and " + stakeTxt +
+        " stays in play; the win count then restarts. Banked money never goes back in play. Net = bank in play + banked − cash in."
+      : "No banking: the whole bank stays in play. Net = bank − cash in.";
+    $("ladder-table").classList.toggle("no-bank", !banking);
+    const r = BP.computeLadder(days, { startDate: start, stake: state.ladder.stake, onLoss: state.ladder.onLoss,
+      bankAfterWins: state.ladder.bankAfterWins });
     const sum = $("ladder-summary");
     sum.replaceChildren(
-      summaryTile("Current bank", fmtMoney(r.currentBank)),
+      ...(banking ? [summaryTile("Banked", fmtMoney(r.banked))] : []),
+      summaryTile(banking ? "Bank in play" : "Current bank", fmtMoney(r.currentBank)),
       summaryTile("Net profit", (r.netProfit > 0 ? "+" : "") + fmtMoney(r.netProfit), plClass(r.netProfit)),
       summaryTile("Cash in", fmtMoney(r.cashIn) + (r.laddersStarted > 1 ? " (" + r.laddersStarted + " ladders)" : "")),
       summaryTile("Peak bank", fmtMoney(r.peakBank)),
@@ -1626,6 +1640,7 @@
         row.stake != null ? fmtMoney(row.stake) : "—",
         ladderResultText(row),
         row.bankAfter != null ? fmtMoney(row.bankAfter) : "—",
+        row.banked > 0 ? fmtMoney(row.banked) : "—",
       ];
       cells.forEach((txt, i) => {
         const td = document.createElement("td");
@@ -1664,9 +1679,16 @@
     });
     $("ladder-stake").addEventListener("change", (e) => {
       const v = Number(e.target.value);
-      state.ladder.stake = Number.isFinite(v) && v > 0 ? BP.round2(v) : 20;
+      state.ladder.stake = Number.isFinite(v) && v > 0 ? BP.round2(v) : 100;
       saveLadderPrefs();
       renderLadder();
+    });
+    document.querySelectorAll("[data-ladder-bank]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.ladder.bankAfterWins = Number(b.getAttribute("data-ladder-bank")) > 0 ? LADDER_BANK_WINS : 0;
+        saveLadderPrefs();
+        renderLadder();
+      });
     });
     document.querySelectorAll("[data-ladder-loss]").forEach((b) => {
       b.addEventListener("click", () => {
