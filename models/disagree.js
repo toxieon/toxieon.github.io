@@ -16,7 +16,7 @@
     won: "won", win: "won", winner: "won", w: "won",
     lost: "lost", loss: "lost", lose: "lost", l: "lost", unplaced: "lost",
     pending: "pending", open: "pending",
-    scratched: "scratched", scratch: "scratched", abandoned: "scratched", void: "scratched",
+    scratched: "scratched", scratch: "scratched", abandoned: "scratched", void: "void",
     "called off": "scratched", "no race": "scratched",
   };
   /* A runner silk is only ever shown from an https URL (or an inline svg image in demo data); anything else is dropped. */
@@ -38,8 +38,9 @@
     return RESULTS[String(raw).trim().toLowerCase()] || "pending";
   }
 
+  /** Scratched and void (TipBot's no-result code) are both voids: no bet, excluded from every count. */
   function isVoid(result) {
-    return result === "scratched";
+    return result === "scratched" || result === "void";
   }
 
   function isWarming(payload) {
@@ -77,6 +78,7 @@
     const result = resultCode(raw.result);
     return {
       horse,
+      runner_number: num(raw.runner_number),
       price: num(raw.price),
       result,
       pl_units: result === "pending" ? null : num(raw.pl_units != null ? raw.pl_units : raw.pl),
@@ -169,7 +171,7 @@
    * Adapter for GET /api/model-stats/disagree-picks.
    * Contract: {ok, range:{from,to}, days:[{date, picks:[{horse, track, race_no, price, price_stage, p_win, stake_units,
    *   bet_type, result, pl_units, finish, placed, place_price, place_source, starters, positions_paid, place_pl_units,
-   *   silk_url, runner_number, hp:{horse, price, result, pl_units, silk_url}, favourite:{name, price}, neither_fav}]}]}.
+   *   silk_url, runner_number, hp:{horse, price, result, pl_units, silk_url, runner_number}, favourite:{name, price}, neither_fav}]}]}.
    * Never throws on a wrong shape: unknown input gives an empty series.
    */
   function adaptDisagreePayload(payload) {

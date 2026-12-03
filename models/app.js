@@ -2354,7 +2354,7 @@
         pl.className = "hy-pl bp-price";
         if ((day.wins || 0) + (day.losses || 0) > 0) pl.textContent = fmtPl(day.pl_units);
         else if (day.pending > 0) pl.textContent = "pend";
-        else pl.textContent = "scr";
+        else pl.textContent = day.picks.every((p) => p.result === "void") ? "void" : "scr";
         cell.appendChild(pl);
         const n = day.picks.length;
         cell.title = [shortDate(iso), fmtPl(day.pl_units) + "u", n + (n === 1 ? " pick" : " picks")].join(" \u00b7 ");
@@ -2747,12 +2747,12 @@
     main.append(dgSilk(o.silk, o.horse), txt);
     const res = document.createElement("p");
     res.className = "dg-res";
-    const voided = o.result === "scratched";
+    const voided = o.result === "scratched" || o.result === "void";
     res.append(document.createTextNode(voided ? "" : "1u \u00b7 "));
     const rs = document.createElement("strong");
     const settled = o.result === "won" || o.result === "lost";
     rs.className = o.result === "won" ? "pos" : o.result === "lost" ? "neg" : "";
-    rs.textContent = voided ? "Scratched \u00b7 stake returned" : resultLabel(o.result) + (settled && Number.isFinite(o.pl) ? " " + fmtUnits2(o.pl) : "");
+    rs.textContent = voided ? resultLabel(o.result) + " \u00b7 stake returned" : resultLabel(o.result) + (settled && Number.isFinite(o.pl) ? " " + fmtUnits2(o.pl) : "");
     res.appendChild(rs);
     cell.append(tag, main, res);
     return cell;
@@ -2817,7 +2817,7 @@
     if (p.hp) {
       pair.appendChild(
         dgHorseCell("hp", {
-          horse: p.hp.horse, number: null, price: p.hp.price, fav: side === "hp" || side === "both",
+          horse: p.hp.horse, number: p.hp.runner_number, price: p.hp.price, fav: side === "hp" || side === "both",
           silk: p.hp.silk_url, result: p.hp.result, pl: p.hp.pl_units,
         })
       );

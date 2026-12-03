@@ -163,8 +163,11 @@ test("void: a scratched pick is excluded from W-L, units, ROI and place, and the
   assert.equal(scr.voids, 1);
   assert.equal(scr.wins + scr.losses, 0);
   assert.equal(D.dayTone(scr), "bp-void");
-  for (const word of ["abandoned", "void", "scratched"]) assert.equal(D.resultCode(word), "scratched");
+  for (const word of ["abandoned", "scratched"]) assert.equal(D.resultCode(word), "scratched");
+  assert.equal(D.resultCode("void"), "void");
   assert.equal(D.isVoid("scratched"), true);
+  assert.equal(D.isVoid("void"), true);
+  assert.equal(D.isVoid("won"), false);
 });
 
 test("day tone follows the day's win P/L; a day with no pick is blank", () => {
@@ -234,4 +237,45 @@ test("optional jump_time and distance_m are read when sent and absent when not",
   const without = D.adaptDisagreePayload({ days: [{ date: "2026-11-10", picks: [pick()] }] }).days[0].picks[0];
   assert.equal(without.jump_time, "");
   assert.equal(without.distance_m, null);
+});
+
+test("result 'void' is treated like scratched: no bet, no W-L, no units, no place, no HorsePicks compare, day reads as void", () => {
+  const days = D.adaptDisagreePayload({ days: [
+    { date: "2026-11-10", picks: [pick({ result: "void", pl_units: 0, finish: null, placed: null, place_price: null, place_source: "", place_pl_units: null })] },
+    { date: "2026-11-11", picks: [pick(), pick({ horse: "Void Mix", result: "void", pl_units: 0, place_pl_units: 0.7, placed: true })] },
+  ] }).days;
+  const voidDay = days[0];
+  assert.equal(voidDay.picks[0].result, "void");
+  assert.equal(voidDay.voids, 1);
+  assert.equal(voidDay.wins + voidDay.losses, 0);
+  assert.equal(D.dayTone(voidDay), "bp-void");
+  assert.equal(D.placeLine(voidDay.picks[0]).state, "void");
+  const t = D.computeDisagreeTotals(days);
+  assert.equal(t.races, 3);
+  assert.equal(t.voids, 2);
+  assert.equal(t.graded, 1);
+  assert.equal(t.win.bets, 1);
+  assert.equal(t.win.net_units, 2);
+  assert.equal(t.place.bets, 1, "a void pick is never a place bet, even if the server sends place numbers");
+  assert.equal(t.hp.bets, 1);
+  const hpVoid = D.adaptDisagreePayload({ days: [{ date: "2026-11-10", picks: [pick({ hp: hp({ result: "void", pl_units: 0 }) })] }] }).days[0].picks[0];
+  assert.equal(hpVoid.hp.result, "void");
+  assert.equal(D.computeDisagreeTotals([{ date: "2026-11-10", picks: [hpVoid] }]).hp.bets, 0);
+});
+
+test("empty silk_url strings (early backfill) clean up to no silk on both horses; the hp runner number is read", () => {
+  const p = D.adaptDisagreePayload({ days: [{ date: "2026-11-05", picks: [pick({ silk_url: "", hp: hp({ silk_url: "", runner_number: 7 }) })] }] }).days[0].picks[0];
+  assert.equal(p.silk_url, "");
+  assert.equal(p.hp.silk_url, "");
+  assert.equal(p.hp.runner_number, 7);
+  const q = D.adaptDisagreePayload({ days: [{ date: "2026-11-05", picks: [pick({ silk_url: undefined, hp: hp({ silk_url: undefined }) })] }] }).days[0].picks[0];
+  assert.equal(q.silk_url, "");
+  assert.equal(q.hp.silk_url, "");
+  assert.equal(q.hp.runner_number, null);
+});
+
+test("jump_time in UTC Z is read as sent (the page shows it in Melbourne time)", () => {
+  const p = D.adaptDisagreePayload({ days: [{ date: "2026-12-03", picks: [pick({ jump_time: "2026-12-03T03:15:00Z", distance_m: 1400 })] }] }).days[0].picks[0];
+  assert.equal(p.jump_time, "2026-12-03T03:15:00Z");
+  assert.equal(new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Australia/Melbourne" }).format(new Date(p.jump_time)), "2:15 pm");
 });

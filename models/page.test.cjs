@@ -334,3 +334,13 @@ test("CSP: the only new origin is the racing feed's silk host, for images only",
   assert.match(csp, /script-src 'self';/);
   assert.equal([...csp.matchAll(/https:\/\/[a-z0-9.-]+/g)].map((m) => m[0]).sort().join(), "https://afl-tipster-bot.onrender.com,https://cdn.prod.pricekinetics.com");
 });
+
+test("Disagree sheet: void shows as Void, jump time is formatted in Melbourne time, empty silks use the initial, hp runner number shown", () => {
+  const app = read("app.js");
+  assert.match(app, /p\.result === "void"/);
+  assert.match(app, /resultLabel\(o\.result\) \+ " \\u00b7 stake returned"/);
+  assert.match(app, /timeZone: "Australia\/Melbourne"/);
+  assert.match(app, /number: p\.hp\.runner_number/);
+  assert.match(app, /if \(!url\) \{\s*initial\(\);/);
+  assert.match(HTML, /Scratched \/ void/);
+});
