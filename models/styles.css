@@ -880,3 +880,36 @@ tr.reconstructed td:first-child {
 @media (max-width: 420px) {
   .hy-cmp-pl { font-size: 0.62rem; }
 }
+
+/* Disagree (vs HorsePicks) tab (0.10.0): race rows from Jenny's approved mockup. Ours green, HorsePicks red, amber for neither-fav. */
+.dg-compare { margin: 0 0 12px; font-size: 0.9rem; }
+.dg-foot { margin: 10px 0 0; font-size: 0.8rem; }
+.dg-race { padding: 10px; }
+.dg-race-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin-bottom: 8px; }
+.dg-race-head h3 { margin: 0; font-size: 0.98rem; }
+.dg-jump { font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.dg-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dg-cell { border: 2px solid; border-radius: 12px; padding: 8px; min-width: 0; }
+.dg-ours { border-color: #34d399; background: rgba(52, 211, 153, 0.1); }
+.dg-hp { border-color: #f87171; background: rgba(248, 113, 113, 0.1); }
+.dg-tag { margin: 0 0 6px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.dg-ours .dg-tag { color: #34d399; }
+.dg-hp .dg-tag { color: #f87171; }
+.dg-main { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.dg-silk { flex: 0 0 44px; width: 44px; height: 44px; border-radius: 8px; background: #202432; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; }
+.dg-silk img { display: block; width: 44px; height: 44px; object-fit: contain; }
+.dg-silk-initial { font-weight: 800; font-size: 1.1rem; color: var(--muted); }
+.dg-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dg-name { font-size: 0.95rem; line-height: 1.2; overflow-wrap: anywhere; }
+.dg-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-variant-numeric: tabular-nums; }
+.dg-num { color: #ff8c00; font-weight: 800; font-size: 0.85rem; }
+.dg-price { font-weight: 800; font-size: 1.05rem; }
+.dg-fav { font-size: 0.62rem; font-weight: 700; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 6px; background: rgba(154, 163, 178, 0.18); border: 1px solid rgba(154, 163, 178, 0.4); color: var(--muted); }
+.dg-res { margin: 6px 0 0; font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dg-favnote { margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); }
+.dg-neither { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border: 1px solid #fbbf24; border-radius: 10px; background: rgba(251, 191, 36, 0.1); color: #fbbf24; }
+.dg-neither span { color: var(--text); font-weight: 600; }
+.dg-place { margin: 8px 0 0; font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+  .dg-pair { grid-template-columns: 1fr; }
+}

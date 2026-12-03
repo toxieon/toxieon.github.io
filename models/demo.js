@@ -478,9 +478,102 @@
     };
   }
 
+  /* ---------- Disagree demo (localhost ?demo=1 only). Invented names, prices and results; never real picks. ---------- */
+
+  const DG_OURS = ["Demo Lantern", "Fixture Delta", "Sample Heath", "Mock Harbour", "Test Falcon"];
+  const DG_HP = ["Demo Cadence", "Fixture Meridian", "Sample Syllabus", "Mock Quorum", "Test Silver"];
+  const DG_COLOURS = [["#1b4b8c", "#f5c542"], ["#7c3aed", "#f5f5f5"], ["#0f766e", "#fde68a"], ["#be185d", "#ffffff"], ["#b45309", "#fef3c7"], ["#1d4ed8", "#facc15"]];
+  /* Each day is a list of races: [our price, HorsePicks price, our result, HorsePicks result, we placed, favourite]. */
+  const DG_DAYS = [
+    [[2.6, 3.8, "won", "lost", true, "ours"]],
+    [[3.4, 2.4, "lost", "won", true, "hp"], [5.0, 3.1, "lost", "lost", false, "hp"]],
+    [[3.2, 4.4, "won", "lost", true, "ours"], [4.6, 5.5, "lost", "lost", false, "ours"]],
+    [[6.5, 3.1, "scratched", "lost", null, "hp"]],
+    [[9.0, 12.0, "lost", "lost", false, "neither"]],
+    [[2.9, 3.6, "lost", "lost", true, "ours"], [4.2, 2.8, "won", "lost", true, "hp"]],
+  ];
+
+  function demoSilk(i) {
+    const c = DG_COLOURS[i % DG_COLOURS.length];
+    const svg =
+      "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' fill='#202432'/>" +
+      "<path d='M22 20l10-5 10 5 9 16-7 4-4-7v24H24V33l-4 7-7-4z' fill='" + c[0] + "'/>" +
+      "<path d='M24 38h16v5H24zM24 48h16v5H24z' fill='" + c[1] + "'/><circle cx='32' cy='12' r='5' fill='" + c[1] + "'/></svg>";
+    return "data:image/svg+xml," + encodeURIComponent(svg).replace(/'/g, "%27");
+  }
+
+  function r2(n) {
+    return Math.round((n + Number.EPSILON) * 100) / 100;
+  }
+
+  /** Synthetic /disagree-picks payload from `from` to `to`. Every third day has no pick; the newest pick day is pending. */
+  function generateDemoDisagree(from, to) {
+    const days = [];
+    const start = Date.UTC(+from.slice(0, 4), +from.slice(5, 7) - 1, +from.slice(8, 10));
+    const end = Date.UTC(+to.slice(0, 4), +to.slice(5, 7) - 1, +to.slice(8, 10));
+    const dates = [];
+    for (let t = start, i = 0; t <= end && i < 400; t += 86400000, i++) {
+      if (i % 3 === 2) continue;
+      dates.push(new Date(t).toISOString().slice(0, 10));
+    }
+    dates.forEach((date, k) => {
+      const last = k === dates.length - 1;
+      const picks = DG_DAYS[k % DG_DAYS.length].map((r, j) => {
+        const our = last ? "pending" : r[2];
+        const hpRes = last ? "pending" : r[3];
+        const price = r[0];
+        const hpPrice = r[1];
+        const placePrice = r2(1 + (price - 1) / 3);
+        const favPrice = r[5] === "neither" ? 3.6 : Math.min(price, hpPrice);
+        const settled = our === "won" || our === "lost";
+        const jump = last ? date + "T" + String(14 + j).padStart(2, "0") + ":15:00+11:00" : "";
+        const pick = {
+          horse: DG_OURS[(k + j) % DG_OURS.length],
+          track: TRACKS[(k + j) % TRACKS.length],
+          race_no: 2 + ((k + j * 3) % 7),
+          price: price,
+          price_stage: "pick_time",
+          p_win: r2(0.3 + ((k + j) % 4) * 0.05),
+          stake_units: 1,
+          bet_type: "win",
+          result: our,
+          pl_units: our === "won" ? r2(price - 1) : our === "lost" ? -1 : our === "scratched" ? 0 : null,
+          finish: settled ? (our === "won" ? 1 : r[4] ? 2 : 6) : null,
+          placed: settled ? !!r[4] : null,
+          place_price: settled && r[4] ? placePrice : null,
+          place_source: settled && r[4] ? ((k + j) % 2 ? "tote" : "fixed_close") : "",
+          starters: 9 + ((k + j) % 4),
+          positions_paid: 3,
+          place_pl_units: settled ? (r[4] ? r2(placePrice - 1) : -1) : null,
+          silk_url: (k + j) % 5 === 4 ? "" : demoSilk(2 * (k + j)),
+          runner_number: 1 + ((k + j * 2) % 9),
+          hp: {
+            horse: DG_HP[(k + j) % DG_HP.length],
+            price: hpPrice,
+            result: hpRes,
+            pl_units: hpRes === "won" ? r2(hpPrice - 1) : hpRes === "lost" ? -1 : null,
+            silk_url: (k + j) % 7 === 6 ? "" : demoSilk(2 * (k + j) + 1),
+          },
+          favourite: r[5] === "ours" ? { name: DG_OURS[(k + j) % DG_OURS.length], price: price }
+            : r[5] === "hp" ? { name: DG_HP[(k + j) % DG_HP.length], price: hpPrice }
+              : { name: "Demo Favourite", price: favPrice },
+          neither_fav: r[5] === "neither",
+        };
+        if (jump) {
+          pick.jump_time = jump;
+          pick.distance_m = 1200 + 200 * ((k + j) % 4);
+        }
+        return pick;
+      });
+      days.push({ date: date, picks: picks });
+    });
+    return { ok: true, range: { from: from, to: to }, days: days };
+  }
+
   return {
     generateDemoStats: generateDemoStats,
     generateStakedDemoStats: generateStakedDemoStats,
+    generateDemoDisagree: generateDemoDisagree,
     isDemoHost: isDemoHost,
     buildCalendar: buildCalendar,
     THRESHOLDS: THRESHOLDS,

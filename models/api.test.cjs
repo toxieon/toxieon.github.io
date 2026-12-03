@@ -277,6 +277,25 @@ test("buildPubsheetPicksUrl hits /api/model-stats/pubsheet-picks; omitted from m
   const u = A.buildPubsheetPicksUrl(A.API_BASE, "2026-11-04", "2026-11-29");
   assert.equal(new URL(u).searchParams.get("include"), null);
 });
+test("buildDisagreePicksUrl hits /api/model-stats/disagree-picks; omitted from means all history", () => {
+  assert.equal(
+    A.buildDisagreePicksUrl("https://afl-tipster-bot.onrender.com/", "2026-11-04", "2026-12-03"),
+    "https://afl-tipster-bot.onrender.com/api/model-stats/disagree-picks?from=2026-11-04&to=2026-12-03"
+  );
+  assert.equal(
+    A.buildDisagreePicksUrl("https://afl-tipster-bot.onrender.com/", "", "2026-12-03"),
+    "https://afl-tipster-bot.onrender.com/api/model-stats/disagree-picks?to=2026-12-03"
+  );
+  assert.equal(A.buildDisagreePicksUrl("https://afl-tipster-bot.onrender.com/"), "https://afl-tipster-bot.onrender.com/api/model-stats/disagree-picks");
+  assert.equal(A.DISAGREE_PICKS_PATH, "/api/model-stats/disagree-picks");
+});
+test("a 404 from disagree-picks is not_live and a 401 is signin, through the Hybrid request path", async () => {
+  const mk = (status, body) => async () => ({ status, json: async () => body });
+  const u = A.buildDisagreePicksUrl(A.API_BASE, "2026-11-04", "2026-12-03");
+  assert.equal((await A.requestHybridPicks(u, "t".repeat(20), { fetch: mk(404, {}), sleep: noSleep })).kind, "not_live");
+  assert.equal((await A.requestHybridPicks(u, "t".repeat(20), { fetch: mk(401, { ok: false }), sleep: noSleep })).kind, "signin");
+  assert.equal((await A.requestHybridPicks(u, "t".repeat(20), { fetch: mk(200, { ok: true, days: [] }), sleep: noSleep })).kind, "ok");
+});
 test("requestHybridPicks times out a hanging fetch via AbortController and setTimeout, not AbortSignal.timeout", async () => {
   const hang = () => new Promise(() => {});
   const r = await A.requestHybridPicks("https://x.invalid/h", "t".repeat(20), { fetch: hang, timeoutMs: 30, sleep: noSleep, maxRetries: 0 });

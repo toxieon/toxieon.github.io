@@ -122,3 +122,23 @@ test("demo payload carries the 0.98.0 additions: scope, calendar, by_threshold, 
   assert.deepEqual(m.by_min_threshold.map((r) => r.min_pct), D.MIN_THRESHOLDS);
   assert.ok(["losses", "hyp_bets", "hyp_wins"].every((k) => k in m.daily[0]));
 });
+
+test("Disagree demo has a won day, a lost day, a scratched race, a pending day and a neither_fav race, all with invented names", () => {
+  const A = require("./disagree.js");
+  const raw = D.generateDemoDisagree("2026-11-04", "2026-12-03");
+  const out = A.adaptDisagreePayload(raw);
+  assert.equal(out.ok, true);
+  assert.ok(out.days.length >= 10);
+  const tones = new Set(out.days.map((d) => A.dayTone(d)));
+  for (const t of ["bp-won", "bp-lost", "bp-void", "bp-pending"]) assert.ok(tones.has(t), "missing " + t);
+  const picks = out.days.flatMap((d) => d.picks);
+  assert.ok(picks.some((p) => p.neither_fav));
+  assert.ok(picks.some((p) => p.result === "scratched"));
+  assert.ok(picks.every((p) => /^(Demo|Fixture|Sample|Mock|Test) /.test(p.horse) && /^(Demo|Fixture|Sample|Mock|Test) /.test(p.hp.horse)));
+  assert.ok(picks.every((p) => /^(Demo Park|Sample Oval|Fake Track West)$/.test(p.track)));
+  assert.ok(picks.some((p) => p.silk_url) && picks.some((p) => !p.silk_url), "some silks load, some use the fallback");
+  assert.ok(picks.every((p) => !p.silk_url.startsWith("http")), "demo never points at a real silk host");
+  const t = A.computeDisagreeTotals(out.days, { from: "2026-11-04", today: "2026-12-03" });
+  assert.ok(t.no_pick_days > 0, "some days have no pick");
+  assert.ok(t.pending > 0 && t.voids > 0 && t.neither_fav > 0);
+});
