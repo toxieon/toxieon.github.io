@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "0.10.0";
+  const APP_VERSION = "0.10.1";
   const CFG = window.ND_MODELS_CONFIG;
   const N = window.NDModelsNormalise;
   const DEMO = window.NDModelsDemo;
@@ -2790,6 +2790,53 @@
     return note;
   }
 
+  /** Compact neutral "Winner" card: the horse that actually won and what it paid. Null when there is no winner. */
+  function dgWinnerCard(p) {
+    const w = p.winner;
+    if (!w) return null;
+    const side = DG.winnerSide(p);
+    const box = document.createElement("div");
+    box.className = "dg-winner";
+    const tag = document.createElement("span");
+    tag.className = "dg-wtag";
+    tag.textContent = "Winner";
+    const silk = dgSilk(w.silk_url, w.horse);
+    silk.classList.add("dg-silk-sm");
+    const txt = document.createElement("div");
+    txt.className = "dg-wtext";
+    const name = document.createElement("strong");
+    name.className = "dg-wname";
+    name.textContent = w.horse;
+    if (Number.isFinite(w.runner_number)) {
+      const n = document.createElement("span");
+      n.className = "dg-num";
+      n.textContent = "#" + w.runner_number;
+      name.append(" ", n);
+    }
+    const nums = document.createElement("span");
+    nums.className = "dg-wnums";
+    const bits = [];
+    if (Number.isFinite(w.win_price)) {
+      bits.push("Win " + dgPrice(w.win_price) + (w.win_source ? " (" + (w.win_source === "tote" ? "tote" : "fixed") + ")" : ""));
+    }
+    if (Number.isFinite(w.place_price)) bits.push("Place " + dgPrice(w.place_price));
+    nums.textContent = bits.join(" \u00b7 ");
+    txt.append(name);
+    if (bits.length) txt.append(nums);
+    const notes = [];
+    if (side === "ours") notes.push("Our pick won");
+    else if (side === "hp") notes.push("HorsePicks won");
+    if (w.dead_heat) notes.push("Dead heat");
+    box.append(tag, silk, txt);
+    if (notes.length) {
+      const note = document.createElement("span");
+      note.className = "dg-wnote muted";
+      note.textContent = notes.join(" \u00b7 ");
+      box.appendChild(note);
+    }
+    return box;
+  }
+
   function dgRaceCard(p, now) {
     const card = document.createElement("article");
     card.className = "day-model card dg-race";
@@ -2823,6 +2870,8 @@
       );
     }
     card.append(head, pair);
+    const winner = dgWinnerCard(p);
+    if (winner) card.appendChild(winner);
     const fav = dgFavNote(p, side);
     if (fav) card.appendChild(fav);
     const placeText = dgPlaceText(p);

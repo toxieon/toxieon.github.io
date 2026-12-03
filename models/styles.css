@@ -913,3 +913,15 @@ tr.reconstructed td:first-child {
 @media (max-width: 520px) {
   .dg-pair { grid-template-columns: 1fr; }
 }
+
+/* Winner card (0.10.1): small and neutral so it does not compete with the green and red pick cards. */
+.dg-winner { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0 0; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card-2); }
+.dg-wtag { font-size: 0.64rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.dg-silk-sm { flex: 0 0 28px; width: 28px; height: 28px; border-radius: 6px; }
+.dg-silk-sm img { width: 28px; height: 28px; }
+.dg-silk-sm .dg-silk-initial { font-size: 0.8rem; }
+.dg-wtext { display: flex; flex-direction: column; min-width: 0; flex: 1 1 140px; }
+.dg-wname { font-size: 0.85rem; line-height: 1.2; overflow-wrap: anywhere; }
+.dg-wname .dg-num { font-size: 0.78rem; }
+.dg-wnums { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.dg-wnote { flex-basis: 100%; font-size: 0.72rem; }

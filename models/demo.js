@@ -559,6 +559,20 @@
               : { name: "Demo Favourite", price: favPrice },
           neither_fav: r[5] === "neither",
         };
+        const winnerFor = (kind) => ({
+          ours: { horse: pick.horse, runner_number: pick.runner_number, silk_url: pick.silk_url, win_price: price, win_source: "fixed_close", place_price: placePrice },
+          hp: { horse: pick.hp.horse, runner_number: 1 + ((k + j * 2) % 9) + 1, silk_url: pick.hp.silk_url, win_price: hpPrice, win_source: "tote", place_price: r2(1 + (hpPrice - 1) / 3) },
+          other: { horse: "Demo Winner", runner_number: 11, silk_url: demoSilk(2 * (k + j) + 5), win_price: 7.4, win_source: "tote", place_price: 2.1 },
+        })[kind];
+        if (our === "won") pick.winner = winnerFor("ours");
+        else if (hpRes === "won") pick.winner = winnerFor("hp");
+        else if (our === "lost" && hpRes === "lost") {
+          if (k % 6 === 5 && j === 0) pick.winner = null; // result stored, winner missing
+          else {
+            pick.winner = winnerFor("other");
+            if (k % 6 === 4) pick.winner.dead_heat = true;
+          }
+        } else pick.winner = null; // pending or void
         if (jump) {
           pick.jump_time = jump;
           pick.distance_m = 1200 + 200 * ((k + j) % 4);

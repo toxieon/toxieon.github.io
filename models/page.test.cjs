@@ -344,3 +344,22 @@ test("Disagree sheet: void shows as Void, jump time is formatted in Melbourne ti
   assert.match(app, /if \(!url\) \{\s*initial\(\);/);
   assert.match(HTML, /Scratched \/ void/);
 });
+
+test("Winner card: neutral, sits after the pick cards and before the favourite and Place lines, hidden without a winner", () => {
+  const app = read("app.js");
+  const css = read("styles.css");
+  assert.match(app, /tag\.textContent = "Winner"/);
+  assert.match(app, /"Our pick won"/);
+  assert.match(app, /"HorsePicks won"/);
+  assert.match(app, /"Dead heat"/);
+  assert.match(app, /if \(!w\) return null;/);
+  const race = /function dgRaceCard\(p, now\) \{[\s\S]*?\n  \}\n/.exec(app)[0];
+  const iPair = race.indexOf("card.append(head, pair)");
+  const iWin = race.indexOf("dgWinnerCard(p)");
+  const iFav = race.indexOf("dgFavNote(p, side)");
+  const iPlace = race.indexOf("dgPlaceText(p)");
+  assert.ok(iPair > -1 && iWin > iPair && iFav > iWin && iPlace > iFav);
+  const block = /\.dg-winner \{[^}]*\}/.exec(css)[0];
+  assert.doesNotMatch(block, /#34d399|#f87171|var\(--win\)|var\(--loss\)/);
+  assert.match(block, /var\(--card-2\)/);
+});

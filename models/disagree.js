@@ -93,6 +93,36 @@
     return { name, price: num(raw.price) };
   }
 
+  /** The horse that actually won. Optional: null when the server sends no winner (pending, void, no result), no horse name, or a wrong shape. */
+  function normaliseWinner(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    const horse = text(raw.horse || raw.name);
+    if (!horse) return null;
+    const src = text(raw.win_source).toLowerCase();
+    return {
+      horse,
+      runner_number: num(raw.runner_number),
+      silk_url: silk(raw.silk_url),
+      win_price: num(raw.win_price),
+      win_source: SOURCES[src] || "",
+      place_price: num(raw.place_price),
+      dead_heat: raw.dead_heat === true || raw.dead_heat === 1 || raw.dead_heat === "1",
+    };
+  }
+
+  /** Whose horse won: "ours", "hp", "both" (same name on both, never expected) or "other". Null when there is no winner. Names are compared case-insensitively. */
+  function winnerSide(pick) {
+    const w = pick && pick.winner;
+    if (!w) return null;
+    const same = (n) => !!n && n.toLowerCase() === w.horse.toLowerCase();
+    const ours = pick.result === "won" || same(pick.horse);
+    const theirs = !!pick.hp && (pick.hp.result === "won" || same(pick.hp.horse));
+    if (ours && theirs) return "both";
+    if (ours) return "ours";
+    if (theirs) return "hp";
+    return "other";
+  }
+
   function normalisePick(raw) {
     if (!raw || typeof raw !== "object") return null;
     const horse = text(raw.horse || raw.runner_name || raw.name);
@@ -121,6 +151,7 @@
       place_pl_units: result === "pending" ? null : num(raw.place_pl_units),
       silk_url: silk(raw.silk_url),
       hp: normaliseHp(raw.hp),
+      winner: normaliseWinner(raw.winner),
       favourite: normaliseFavourite(raw.favourite),
       neither_fav: raw.neither_fav === true || raw.neither_fav === 1 || raw.neither_fav === "1",
       jump_time: text(raw.jump_time != null ? raw.jump_time : raw.jump_at),
@@ -354,6 +385,7 @@
     dayTone,
     dataRange,
     favouriteSide,
+    winnerSide,
     placeLine,
     round2,
   };

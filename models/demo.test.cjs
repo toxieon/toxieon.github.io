@@ -142,3 +142,14 @@ test("Disagree demo has a won day, a lost day, a scratched race, a pending day a
   assert.ok(t.no_pick_days > 0, "some days have no pick");
   assert.ok(t.pending > 0 && t.voids > 0 && t.neither_fav > 0);
 });
+
+test("Disagree demo winners: neither pick, our pick, HorsePicks, a dead heat and a null", () => {
+  const A = require("./disagree.js");
+  const picks = A.adaptDisagreePayload(D.generateDemoDisagree("2026-11-04", "2026-12-03")).days.flatMap((x) => x.picks);
+  const sides = new Set(picks.map((p) => A.winnerSide(p)));
+  for (const s of ["ours", "hp", "other"]) assert.ok(sides.has(s), "missing " + s);
+  assert.ok(picks.some((p) => p.winner && p.winner.dead_heat));
+  assert.ok(picks.some((p) => !p.winner && p.result !== "pending" && p.result !== "scratched" && p.result !== "void"), "a settled race with no winner");
+  assert.ok(picks.filter((p) => p.result === "pending" || p.result === "scratched" || p.result === "void").every((p) => !p.winner));
+  assert.ok(picks.filter((p) => p.winner).every((p) => /^(Demo|Fixture|Sample|Mock|Test) /.test(p.winner.horse)));
+});
