@@ -279,3 +279,44 @@ test("jump_time in UTC Z is read as sent (the page shows it in Melbourne time)",
   assert.equal(p.jump_time, "2026-12-03T03:15:00Z");
   assert.equal(new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Australia/Melbourne" }).format(new Date(p.jump_time)), "2:15 pm");
 });
+
+const win = (over) => Object.assign({ horse: "Winner Sample", runner_number: 8, silk_url: "https://cdn.example/w.png", win_price: 7.4, win_source: "tote", place_price: 2.1 }, over);
+const one = (over) => D.adaptDisagreePayload({ days: [{ date: "2026-11-27", picks: [pick(over)] }] }).days[0].picks[0];
+
+test("winner: read when sent, with price, source, place price and dead heat", () => {
+  const p = one({ winner: win({ dead_heat: true, win_source: "fixed_close" }) });
+  assert.deepEqual(p.winner, { horse: "Winner Sample", runner_number: 8, silk_url: "https://cdn.example/w.png", win_price: 7.4, win_source: "fixed_close", place_price: 2.1, dead_heat: true });
+  const q = one({ winner: win() });
+  assert.equal(q.winner.win_source, "tote");
+  assert.equal(q.winner.dead_heat, false);
+});
+
+test("winner: null, missing, wrong shape or no horse name all give no winner (the card hides)", () => {
+  for (const w of [undefined, null, 0, "x", [], {}, { horse: "" }, { win_price: 3 }]) assert.equal(one({ winner: w }).winner, null);
+  assert.equal(D.winnerSide(one({ winner: null })), null);
+});
+
+test("winner: optional fields can be absent and bad values are dropped", () => {
+  const p = one({ winner: { horse: "Bare Winner" } });
+  assert.deepEqual(p.winner, { horse: "Bare Winner", runner_number: null, silk_url: "", win_price: null, win_source: "", place_price: null, dead_heat: false });
+  const q = one({ winner: win({ silk_url: "", place_price: null, win_source: "mystery", win_price: "abc" }) });
+  assert.equal(q.winner.silk_url, "");
+  assert.equal(q.winner.place_price, null);
+  assert.equal(q.winner.win_source, "");
+  assert.equal(q.winner.win_price, null);
+  assert.equal(one({ winner: win({ silk_url: "javascript:alert(1)" }) }).winner.silk_url, "");
+});
+
+test("winnerSide: our pick, HorsePicks, another horse", () => {
+  assert.equal(D.winnerSide(one({ result: "won", winner: win({ horse: "Fixture Colt" }) })), "ours");
+  assert.equal(D.winnerSide(one({ result: "lost", hp: hp({ result: "won", horse: "Rival Sample" }), winner: win({ horse: "Rival Sample" }) })), "hp");
+  assert.equal(D.winnerSide(one({ result: "lost", winner: win() })), "other");
+  assert.equal(D.winnerSide(one({ result: "lost", winner: win({ horse: "fixture colt" }) })), "ours", "name match is case-insensitive");
+});
+
+test("winner does not change any total", () => {
+  const base = D.computeDisagreeTotals(D.adaptDisagreePayload(payload()).days);
+  const withW = payload();
+  withW.days.forEach((d) => d.picks.forEach((p) => { p.winner = win(); }));
+  assert.deepEqual(D.computeDisagreeTotals(D.adaptDisagreePayload(withW).days), base);
+});
