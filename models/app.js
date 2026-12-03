@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "0.9.0";
+  const APP_VERSION = "0.10.0";
   const CFG = window.ND_MODELS_CONFIG;
   const N = window.NDModelsNormalise;
   const DEMO = window.NDModelsDemo;
@@ -13,6 +13,7 @@
   const BP = window.NDModelsBestPick;
   const HY = window.NDModelsHybrid;
   const PS = window.NDModelsPubsheet;
+  const DG = window.NDModelsDisagree;
 
   const UNAVAILABLE_MSG = "Model stats aren't live yet. Check back after the next TipBot update.";
   const NOT_CONFIGURED_MSG = "Model stats aren't set up on TipBot yet. Check back soon.";
@@ -31,6 +32,10 @@
   const PS_WARMING_MSG = "Pub sheet data warming up, retrying";
   const PS_WARMING_RETRIES = 2;
   const PS_WARMING_WAIT_MS = 2000;
+  const DG_UNAVAILABLE_MSG = "Disagree data not available yet";
+  const DG_WARMING_MSG = "Disagree data warming up, retrying";
+  const DG_WARMING_RETRIES = 2;
+  const DG_WARMING_WAIT_MS = 2000;
   const LADDER_KEY = "nd_models_ladder_v2";
   const LADDER_BANK_WINS = 3;
   const LADDER_LOSS_TEXT = {
@@ -85,6 +90,7 @@
       hpDays: null, statsPayload: null,
     },
     ps: { loading: false, error: "", days: null, month: "", fetched: false, signinHint: false, warming: false, warmingRetrying: false },
+    dg: { loading: false, error: "", days: null, month: "", fetched: false, signinHint: false, warming: false, warmingRetrying: false },
   };
 
   function isDemoMode() {
@@ -1746,9 +1752,9 @@
     return { from, to };
   }
 
-  /** Switch the signed-in page between Model stats, HorsePicks AI Hybrid, and Pub sheet. Hybrid and Pub sheet are fetched only when that tab is opened. */
+  /** Switch the signed-in page between Model stats, HorsePicks AI Hybrid, Pub sheet, and Disagree. Every tab but Model stats is fetched only when it is opened. */
   function setPageTab(tab) {
-    state.pageTab = tab === "hybrid" || tab === "pubsheet" ? tab : "models";
+    state.pageTab = tab === "hybrid" || tab === "pubsheet" || tab === "disagree" ? tab : "models";
     document.querySelectorAll("[data-page-tab]").forEach((btn) => {
       const on = btn.getAttribute("data-page-tab") === state.pageTab;
       btn.classList.toggle("on", on);
@@ -1757,6 +1763,7 @@
     if ($("models-view")) $("models-view").hidden = state.pageTab !== "models";
     if ($("hybrid-view")) $("hybrid-view").hidden = state.pageTab !== "hybrid";
     if ($("pubsheet-view")) $("pubsheet-view").hidden = state.pageTab !== "pubsheet";
+    if ($("disagree-view")) $("disagree-view").hidden = state.pageTab !== "disagree";
     if (state.pageTab === "hybrid") {
       const shouldFetch = !state.hy.loading && !state.hy.fetched;
       if (shouldFetch) loadHybridPicks();
@@ -1765,6 +1772,10 @@
       const shouldFetch = !state.ps.loading && !state.ps.fetched;
       if (shouldFetch) loadPubsheetPicks();
       else renderPubsheet();
+    } else if (state.pageTab === "disagree") {
+      const shouldFetch = !state.dg.loading && !state.dg.fetched;
+      if (shouldFetch) loadDisagreePicks();
+      else renderDisagree();
     }
   }
 
@@ -2424,6 +2435,455 @@
     });
   }
 
+  /* ---------- Disagree (vs HorsePicks) tab (lazy; independent of every other request) ---------- */
+
+  function disagreePicksRange() {
+    const to = DATES.todayMelbourneIso();
+    const from = CFG.DISAGREE_PICKS_FROM || "";
+    return { from, to };
+  }
+
+  /** GET /api/model-stats/disagree-picks. Failures stay in this tab; the spinner is always cleared in finally. */
+  async function loadDisagreePicks() {
+    if (!signedIn() || !DG) return;
+    state.dg.loading = true;
+    state.dg.error = "";
+    state.dg.signinHint = false;
+    state.dg.warming = false;
+    state.dg.warmingRetrying = false;
+    renderDisagree();
+    const { from, to } = disagreePicksRange();
+    const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    try {
+      let days = null;
+      if (isDemoMode()) {
+        days = DG.adaptDisagreePayload(DEMO.generateDemoDisagree(from, to)).days;
+      } else {
+        let res;
+        for (let attempt = 0; attempt <= DG_WARMING_RETRIES; attempt++) {
+          res = await API.requestHybridPicks(API.buildDisagreePicksUrl(CFG.API_BASE, from, to), state.token);
+          if (res.kind === "ok" && DG.isWarming(res.data)) {
+            state.dg.warming = true;
+            state.dg.warmingRetrying = attempt < DG_WARMING_RETRIES;
+            state.dg.error = DG_WARMING_MSG;
+            state.dg.days = null;
+            state.dg.loading = false;
+            renderDisagree();
+            if (state.dg.warmingRetrying) {
+              await sleep(DG_WARMING_WAIT_MS);
+              continue;
+            }
+            return;
+          }
+          break;
+        }
+        state.dg.warming = false;
+        state.dg.warmingRetrying = false;
+        if (res.kind === "ok") {
+          days = DG.adaptDisagreePayload(res.data).days;
+        } else {
+          state.dg.error = res.kind === "not_live" ? DG_UNAVAILABLE_MSG : API.describeHybridError(res);
+          state.dg.signinHint = res.kind === "signin";
+          state.dg.days = null;
+          return;
+        }
+      }
+      state.dg.days = days;
+      state.dg.error = "";
+      if (days && !state.dg.month) {
+        const last = days.length ? days[days.length - 1].date : to;
+        state.dg.month = last.slice(0, 7);
+      }
+      renderDisagree();
+    } catch (err) {
+      state.dg.error = API.describeHybridError(null, err);
+      state.dg.days = null;
+      state.dg.signinHint = false;
+    } finally {
+      state.dg.loading = false;
+      state.dg.fetched = true;
+      renderDisagree();
+    }
+  }
+
+  function dgDayMap() {
+    return new Map((state.dg.days || []).map((d) => [d.date, d]));
+  }
+
+  function renderDisagree() {
+    const section = $("disagree-section");
+    if (!section) return;
+    const showWarming = !!state.dg.warming && !!state.dg.error;
+    $("dg-load").hidden = !state.dg.loading || showWarming;
+    const err = $("dg-error");
+    err.hidden = !state.dg.error || (state.dg.loading && !showWarming);
+    $("dg-error-text").textContent = state.dg.error || "";
+    const retry = $("dg-retry");
+    if (retry) retry.hidden = !state.dg.error || state.dg.loading || state.dg.warmingRetrying;
+    const signin = $("dg-signin");
+    if (signin) {
+      signin.hidden = !state.dg.signinHint || state.dg.loading;
+      signin.href = API.loginUrl(location.origin);
+    }
+    const has = !!state.dg.days && !state.dg.error;
+    $("dg-body").hidden = !has || state.dg.loading;
+    if (!has) return;
+    if (!state.dg.days.some((d) => d.picks && d.picks.length)) {
+      err.hidden = false;
+      $("dg-error-text").textContent = "No Disagree picks yet in this range.";
+    }
+    renderDisagreeTotals();
+    renderDisagreeCalendar();
+  }
+
+  const dgPrice = (n) => (Number.isFinite(n) ? "$" + n.toFixed(2) : "\u2014");
+  const fmtUnits2 = (n) => (Number.isFinite(n) ? (n >= 0 ? "+" : "\u2212") + Math.abs(n).toFixed(2) + "u" : "\u2014");
+
+  function dgTotals() {
+    const r = disagreePicksRange();
+    return DG.computeDisagreeTotals(state.dg.days || [], { from: r.from, today: r.to });
+  }
+
+  function dgGroup(title, tiles) {
+    const g = document.createElement("div");
+    g.className = "hy-totals-group";
+    const h = document.createElement("h3");
+    h.textContent = title;
+    const grid = document.createElement("div");
+    grid.className = "summary-grid hy-totals";
+    grid.append(...tiles);
+    g.append(h, grid);
+    return g;
+  }
+
+  function renderDisagreeTotals() {
+    const t = dgTotals();
+    const host = $("dg-totals");
+    host.replaceChildren();
+    const w = t.win;
+    const p = t.place;
+    const pctText = (n) => (n == null ? "" : " \u00b7 " + fmtPct(n));
+    host.append(
+      dgGroup("Win bets (main series, 1u each)", [
+        summaryTile("Bets", String(w.bets)),
+        summaryTile("Won \u00b7 strike", w.won + pctText(w.strike_pct)),
+        summaryTile("Units", fmtUnits2(w.net_units), plClass(w.net_units)),
+        summaryTile("ROI", w.roi_pct == null ? "\u2014" : fmtPct(w.roi_pct), plClass(w.roi_pct)),
+      ]),
+      dgGroup("Place (second line, same races)", [
+        summaryTile("Bets", String(p.bets)),
+        summaryTile("Placed \u00b7 strike", p.placed + pctText(p.strike_pct)),
+        summaryTile("Units", fmtUnits2(p.net_units), plClass(p.net_units)),
+        summaryTile("ROI", p.roi_pct == null ? "\u2014" : fmtPct(p.roi_pct), plClass(p.roi_pct)),
+      ]),
+      dgGroup("Races and days", [
+        summaryTile("Races", String(t.races)),
+        summaryTile("Graded", String(t.graded)),
+        summaryTile("Pending \u00b7 void", t.pending + " \u00b7 " + t.voids),
+        summaryTile("Days with a pick", String(t.pick_days)),
+        summaryTile("Days with no disagreement", t.no_pick_days == null ? "\u2014" : String(t.no_pick_days)),
+        summaryTile("Neither pick is the favourite", t.neither_fav + (t.neither_fav === 1 ? " race" : " races")),
+      ])
+    );
+    const cmp = $("dg-compare");
+    const h = t.hp;
+    cmp.hidden = h.bets === 0;
+    cmp.replaceChildren();
+    if (h.bets > 0) {
+      const lead = document.createElement("strong");
+      lead.textContent = "HorsePicks on the same races: ";
+      const body = document.createElement("span");
+      body.textContent =
+        h.won + " won of " + h.bets + pctText(h.strike_pct) + " \u00b7 " + fmtUnits2(h.net_units) + " at tip price" +
+        (h.roi_pct == null ? "" : " \u00b7 ROI " + fmtPct(h.roi_pct)) + ". Ours: " + w.won + " won of " + w.bets + " \u00b7 " + fmtUnits2(w.net_units) + ".";
+      cmp.append(lead, body);
+    }
+  }
+
+  function renderDisagreeCalendar() {
+    const days = state.dg.days || [];
+    const today = DATES.todayMelbourneIso();
+    const span = DG.dataRange(days, today);
+    const from = span.from || today;
+    const to = span.to && span.to > today ? span.to : today;
+    const ym = state.dg.month || to.slice(0, 7);
+    $("dg-month-label").textContent = monthTitle(ym);
+    $("dg-prev").disabled = !CAL.monthOverlapsRange(CAL.ymAdd(ym, -1), from, to);
+    $("dg-next").disabled = !CAL.monthOverlapsRange(CAL.ymAdd(ym, 1), from, to);
+    const map = dgDayMap();
+    const grid = $("dg-grid");
+    grid.replaceChildren();
+    ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach((d) => {
+      const h = document.createElement("div");
+      h.className = "cal-dow";
+      h.textContent = d;
+      grid.appendChild(h);
+    });
+    CAL.buildMonthGrid(ym).forEach((iso) => {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "cal-day bp-day";
+      if (!iso) {
+        cell.classList.add("cal-pad");
+        cell.disabled = true;
+        cell.tabIndex = -1;
+        grid.appendChild(cell);
+        return;
+      }
+      const num = document.createElement("span");
+      num.className = "cal-num";
+      num.textContent = iso.slice(8, 10).replace(/^0/, "");
+      cell.appendChild(num);
+      cell.dataset.date = iso;
+      const day = map.get(iso);
+      const inRange = CAL.dateInRange(iso, from, to);
+      if (day && day.picks && day.picks.length) {
+        cell.classList.add("cal-has-data", DG.dayTone(day));
+        const pl = document.createElement("span");
+        pl.className = "hy-pl bp-price";
+        if ((day.wins || 0) + (day.losses || 0) > 0) pl.textContent = fmtPl(day.pl_units);
+        else if (day.pending > 0) pl.textContent = "pend";
+        else pl.textContent = "scr";
+        cell.appendChild(pl);
+        const n = day.picks.length;
+        cell.title = [shortDate(iso), fmtPl(day.pl_units) + "u", n + (n === 1 ? " race" : " races")].join(" \u00b7 ");
+        cell.addEventListener("click", () => openDisagreeDay(iso));
+      } else {
+        if (!inRange) cell.classList.add("cal-out");
+        cell.disabled = true; // no pick that day: blank, never a loss
+      }
+      grid.appendChild(cell);
+    });
+  }
+
+  function openDisagreeDay(date) {
+    const ym = String(date || "").slice(0, 7);
+    if (ym && state.dg.month !== ym) {
+      state.dg.month = ym;
+      renderDisagreeCalendar();
+    }
+    openDisagreeSheet(date);
+  }
+
+  /** Silk tile: the racing feed's image at a fixed size (third-party, never rehosted), or a plain initial if it is missing or fails. */
+  function dgSilk(url, horse) {
+    const box = document.createElement("span");
+    box.className = "dg-silk";
+    const initial = () => {
+      box.replaceChildren();
+      const i = document.createElement("span");
+      i.className = "dg-silk-initial";
+      i.textContent = (String(horse || "?").trim().charAt(0) || "?").toUpperCase();
+      box.appendChild(i);
+    };
+    if (!url) {
+      initial();
+      return box;
+    }
+    const img = document.createElement("img");
+    img.alt = "";
+    img.width = 44;
+    img.height = 44;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", initial);
+    img.src = url;
+    box.appendChild(img);
+    return box;
+  }
+
+  /** Jump time in Melbourne time, distance, and a countdown while the race is still to run. Only what the endpoint sends. */
+  function dgJumpParts(p, now) {
+    const parts = [];
+    const t = p.jump_time ? Date.parse(p.jump_time) : NaN;
+    if (Number.isFinite(t)) {
+      parts.push(new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Australia/Melbourne" }).format(new Date(t)));
+    }
+    if (Number.isFinite(p.distance_m)) parts.push(p.distance_m + "m");
+    if (p.result === "pending" && Number.isFinite(t) && t > now) {
+      const mins = Math.round((t - now) / 60000);
+      parts.push("in " + (mins >= 60 ? Math.floor(mins / 60) + "h " + (mins % 60) + "m" : mins + "m"));
+    }
+    return parts;
+  }
+
+  /** One side of the race row: tag, silks, name, runner number, price, FAV chip, stake and result. */
+  function dgHorseCell(kind, o) {
+    const cell = document.createElement("div");
+    cell.className = "dg-cell " + (kind === "ours" ? "dg-ours" : "dg-hp");
+    const tag = document.createElement("p");
+    tag.className = "dg-tag";
+    const glyph = document.createElement("span");
+    glyph.setAttribute("aria-hidden", "true");
+    glyph.textContent = kind === "ours" ? "\u2713 " : "\u2715 ";
+    tag.append(glyph, document.createTextNode(kind === "ours" ? "Our pick \u00b7 bet instead" : "HorsePicks pick"));
+    const main = document.createElement("div");
+    main.className = "dg-main";
+    const txt = document.createElement("div");
+    txt.className = "dg-text";
+    const name = document.createElement("strong");
+    name.className = "dg-name";
+    name.textContent = o.horse;
+    const line = document.createElement("span");
+    line.className = "dg-line";
+    if (Number.isFinite(o.number)) {
+      const n = document.createElement("span");
+      n.className = "dg-num";
+      n.textContent = "#" + o.number;
+      line.appendChild(n);
+    }
+    const price = document.createElement("span");
+    price.className = "dg-price";
+    price.textContent = dgPrice(o.price);
+    line.appendChild(price);
+    if (o.fav) {
+      const f = document.createElement("span");
+      f.className = "dg-fav";
+      f.textContent = "FAV";
+      line.appendChild(f);
+    }
+    txt.append(name, line);
+    main.append(dgSilk(o.silk, o.horse), txt);
+    const res = document.createElement("p");
+    res.className = "dg-res";
+    const voided = o.result === "scratched";
+    res.append(document.createTextNode(voided ? "" : "1u \u00b7 "));
+    const rs = document.createElement("strong");
+    const settled = o.result === "won" || o.result === "lost";
+    rs.className = o.result === "won" ? "pos" : o.result === "lost" ? "neg" : "";
+    rs.textContent = voided ? "Scratched \u00b7 stake returned" : resultLabel(o.result) + (settled && Number.isFinite(o.pl) ? " " + fmtUnits2(o.pl) : "");
+    res.appendChild(rs);
+    cell.append(tag, main, res);
+    return cell;
+  }
+
+  function dgPlaceText(pick) {
+    const pl = DG.placeLine(pick);
+    if (pl.state === "void") return null;
+    if (pl.state === "pending") return "Place: pending";
+    if (pl.state === "none") return "Place: no place market";
+    const src = pl.source === "tote" ? "tote" : pl.source === "fixed_close" ? "closing fixed" : "";
+    if (pl.state === "placed") {
+      return "Place: Placed" + (Number.isFinite(pl.price) ? " at " + dgPrice(pl.price) : "") + (src ? " (" + src + ")" : "") + " \u00b7 " + fmtUnits2(pl.pl);
+    }
+    return "Place: Unplaced \u00b7 " + fmtUnits2(pl.pl);
+  }
+
+  function dgFavNote(pick, side) {
+    if (!side) return null;
+    const note = document.createElement("div");
+    if (side === "neither") {
+      note.className = "dg-favnote dg-neither";
+      const strong = document.createElement("strong");
+      strong.textContent = "Neither pick is the favourite";
+      note.appendChild(strong);
+      if (pick.favourite) {
+        const f = document.createElement("span");
+        f.textContent = "Favourite: " + pick.favourite.name + (Number.isFinite(pick.favourite.price) ? " \u00b7 " + dgPrice(pick.favourite.price) : "");
+        note.appendChild(f);
+      }
+      return note;
+    }
+    note.className = "dg-favnote";
+    note.textContent = side === "ours" ? "Our pick is the favourite" : side === "hp" ? "HorsePicks pick is the favourite" : "Both picks are at the favourite's price";
+    return note;
+  }
+
+  function dgRaceCard(p, now) {
+    const card = document.createElement("article");
+    card.className = "day-model card dg-race";
+    const head = document.createElement("div");
+    head.className = "dg-race-head";
+    const title = document.createElement("h3");
+    title.textContent = [p.track, Number.isFinite(p.race_no) ? "R" + p.race_no : ""].filter(Boolean).join(" \u00b7 ") || "Race";
+    head.appendChild(title);
+    const jump = dgJumpParts(p, now);
+    if (jump.length) {
+      const j = document.createElement("span");
+      j.className = "muted dg-jump";
+      j.textContent = jump.join(" \u00b7 ");
+      head.appendChild(j);
+    }
+    const side = DG.favouriteSide(p);
+    const pair = document.createElement("div");
+    pair.className = "dg-pair";
+    pair.appendChild(
+      dgHorseCell("ours", {
+        horse: p.horse, number: p.runner_number, price: p.price, fav: side === "ours" || side === "both",
+        silk: p.silk_url, result: p.result, pl: p.pl_units,
+      })
+    );
+    if (p.hp) {
+      pair.appendChild(
+        dgHorseCell("hp", {
+          horse: p.hp.horse, number: null, price: p.hp.price, fav: side === "hp" || side === "both",
+          silk: p.hp.silk_url, result: p.hp.result, pl: p.hp.pl_units,
+        })
+      );
+    }
+    card.append(head, pair);
+    const fav = dgFavNote(p, side);
+    if (fav) card.appendChild(fav);
+    const placeText = dgPlaceText(p);
+    if (placeText) {
+      const pl = document.createElement("p");
+      pl.className = "dg-place muted";
+      pl.textContent = placeText;
+      card.appendChild(pl);
+    }
+    return card;
+  }
+
+  function openDisagreeSheet(date) {
+    const day = dgDayMap().get(date);
+    $("day-sheet-title").textContent = "Disagree \u00b7 " + shortDate(date);
+    const body = $("day-sheet-body");
+    body.replaceChildren();
+    const picks = day && Array.isArray(day.picks) ? day.picks : [];
+    if (!picks.length) {
+      const card = document.createElement("div");
+      card.className = "day-model card";
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent = "No Disagree pick this day.";
+      card.appendChild(p);
+      body.appendChild(card);
+    } else {
+      const now = Date.now();
+      const sum = document.createElement("p");
+      sum.className = "stats-row bp-line";
+      const l = document.createElement("span");
+      l.className = "muted";
+      l.textContent = "Win P/L for the day ";
+      const v = document.createElement("strong");
+      v.className = plClass(day.pl_units);
+      v.textContent = day.wins + day.losses > 0 ? fmtUnits2(day.pl_units) : "\u2014";
+      sum.append(l, v);
+      body.appendChild(sum);
+      picks.forEach((p) => body.appendChild(dgRaceCard(p, now)));
+    }
+    $("day-sheet").hidden = false;
+    document.body.classList.add("sheet-open");
+  }
+
+  function bindDisagreeEvents() {
+    if (!$("disagree-section")) return;
+    $("dg-prev").addEventListener("click", () => {
+      state.dg.month = CAL.ymAdd(state.dg.month || disagreePicksRange().to.slice(0, 7), -1);
+      renderDisagreeCalendar();
+    });
+    $("dg-next").addEventListener("click", () => {
+      state.dg.month = CAL.ymAdd(state.dg.month || disagreePicksRange().to.slice(0, 7), 1);
+      renderDisagreeCalendar();
+    });
+    const retry = $("dg-retry");
+    if (retry) retry.addEventListener("click", () => {
+      state.dg.fetched = false;
+      loadDisagreePicks();
+    });
+  }
+
   function bindHybridEvents() {
     if (!$("hybrid-section")) return;
     document.querySelectorAll("[data-page-tab]").forEach((btn) => {
@@ -2467,6 +2927,7 @@
     if (HY) state.hy.compare = HY.readCompareChoice(localStorage);
     bindHybridEvents();
     bindPubsheetEvents();
+    bindDisagreeEvents();
     const H = window.NDModelsHandoff;
     const authError = H && H.getAuthError ? H.getAuthError() : "";
     if (authError) state.gateMessage = API.describeAuthError(authError);
@@ -2511,7 +2972,7 @@
       syncRangeInputs();
       loadBestPicks(); // own request; a model-stats failure never blanks it
       applyAllTime();
-      if (state.pageTab === "hybrid" || state.pageTab === "pubsheet") setPageTab(state.pageTab);
+      if (state.pageTab === "hybrid" || state.pageTab === "pubsheet" || state.pageTab === "disagree") setPageTab(state.pageTab);
     }
   }
 

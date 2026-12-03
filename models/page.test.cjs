@@ -265,3 +265,72 @@ test("pub sheet range starts 5 Nov 2026; load uses requestHybridPicks, always cl
   assert.match(app, /PS\.stageLabel\(p\.price_stage, p\.bet_type\)/);
   assert.match(app, /void: "Void"/);
 });
+
+test("Disagree is a lazy signed-in tab after Pub sheet with its own endpoint, adapter, retry and state", () => {
+  const tabs = [...HTML.matchAll(/data-page-tab="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(tabs)], ["models", "hybrid", "pubsheet", "disagree"]);
+  assert.match(HTML, /data-page-tab="disagree"[^>]*>Disagree \(vs HorsePicks\)</);
+  assert.match(HTML, /id="disagree-view"/);
+  assert.match(HTML, /id="disagree-section"/);
+  for (const id of ["dg-totals", "dg-compare", "dg-grid", "dg-retry", "dg-signin", "dg-load", "dg-error", "dg-body"]) assert.match(HTML, new RegExp('id="' + id + '"'));
+  assert.ok(HTML.indexOf('id="disagree-view"') > HTML.indexOf('id="pubsheet-view"'));
+  assert.ok(HTML.indexOf('disagree.js?v=') > HTML.indexOf('pubsheet.js?v='));
+  assert.ok(HTML.indexOf('disagree.js?v=') < HTML.indexOf('app.js?v='));
+  assert.match(read("sw.js"), /disagree\.js\?v=/);
+  const app = read("app.js");
+  const start = /function startSignedIn\(\) \{[\s\S]*?\n  \}/.exec(app)[0];
+  assert.doesNotMatch(start, /loadDisagreePicks\(\)/, "not fetched on page load");
+  const setTab = /function setPageTab\([\s\S]*?\n  \}/.exec(app)[0];
+  assert.match(setTab, /loadDisagreePicks\(\)/);
+  assert.match(setTab, /loadHybridPicks\(\)/);
+  assert.match(setTab, /loadPubsheetPicks\(\)/);
+  assert.match(read("config.js"), /DISAGREE_PICKS_FROM:\s*"2026-11-04"/);
+  const load = /async function loadDisagreePicks\(\) \{[\s\S]*?\n  \}\n\n  function dgDayMap/.exec(app)[0];
+  assert.match(load, /API\.requestHybridPicks\(API\.buildDisagreePicksUrl\(CFG\.API_BASE, from, to\), state\.token\)/);
+  assert.doesNotMatch(load, /buildHybridPicksUrl|buildPubsheetPicksUrl|buildBestPicksUrl|buildModelStatsUrl|requestModelStats/, "reads only the new endpoint");
+  assert.match(load, /try \{/);
+  assert.match(load, /catch \(err\)/);
+  assert.match(load, /finally/);
+  assert.match(load, /state\.dg\.loading = false/);
+  assert.match(load, /res\.kind === "not_live" \? DG_UNAVAILABLE_MSG/);
+  assert.match(load, /DG\.isWarming/);
+  assert.match(app, /Disagree data not available yet/);
+  assert.match(app, /DEMO\.generateDemoDisagree/);
+  assert.match(app, /DG\.computeDisagreeTotals/);
+  assert.match(app, /state\.dg\.fetched = false/);
+});
+
+test("Disagree failures stay in its tab and the other tabs are untouched", () => {
+  const app = read("app.js");
+  const load = /async function loadDisagreePicks\(\) \{[\s\S]*?\n  \}\n\n  function dgDayMap/.exec(app)[0];
+  assert.doesNotMatch(load, /state\.(hy|ps|bp)\b|state\.data|state\.gateMessage|setView\(|clearToken|clearPrimaryToken/);
+  for (const id of ["hybrid-view", "pubsheet-view", "bestpick-section", "ladder-section", "cal-grid", "ps-grid", "hy-grid"]) assert.match(HTML, new RegExp('id="' + id + '"'));
+  const fn = /function dgTotals\(\) \{[\s\S]*?\n  \}/.exec(app)[0];
+  assert.doesNotMatch(fn, /state\.(hy|ps|bp)\b/);
+});
+
+test("Disagree silks card: green for ours, red for HorsePicks, with text labels, lazy fixed-size images and an initial fallback", () => {
+  const app = read("app.js");
+  const css = read("styles.css");
+  assert.match(app, /Our pick \\u00b7 bet instead/);
+  assert.match(app, /"HorsePicks pick"/);
+  assert.match(app, /Neither pick is the favourite/);
+  assert.match(app, /img\.loading = "lazy"/);
+  assert.match(app, /img\.width = 44/);
+  assert.match(app, /img\.height = 44/);
+  assert.match(app, /img\.addEventListener\("error", initial\)/);
+  assert.match(app, /referrerPolicy = "no-referrer"/);
+  assert.match(css, /\.dg-ours \{ border-color: #34d399/);
+  assert.match(css, /\.dg-hp \{ border-color: #f87171/);
+  assert.match(css, /\.dg-neither \{[^}]*#fbbf24/);
+  assert.doesNotMatch(app, /silk[^\n]*(localStorage|caches|cache\.put|indexedDB)/i, "silks are third-party and never cached or rehosted");
+  assert.doesNotMatch(read("sw.js"), /pricekinetics/);
+});
+
+test("CSP: the only new origin is the racing feed's silk host, for images only", () => {
+  const csp = /Content-Security-Policy" content="([^"]+)"/.exec(HTML)[1];
+  assert.match(csp, /img-src 'self' data: https:\/\/cdn\.prod\.pricekinetics\.com;/);
+  assert.match(csp, /connect-src 'self' https:\/\/afl-tipster-bot\.onrender\.com;/);
+  assert.match(csp, /script-src 'self';/);
+  assert.equal([...csp.matchAll(/https:\/\/[a-z0-9.-]+/g)].map((m) => m[0]).sort().join(), "https://afl-tipster-bot.onrender.com,https://cdn.prod.pricekinetics.com");
+});

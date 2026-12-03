@@ -15,5 +15,7 @@ window.ND_MODELS_CONFIG = Object.freeze({
   HYBRID_PICKS_FROM: "2026-11-03",
   /* First frozen pub sheet day (TipBot 0.108.1 / Husker; 5 Nov 2026). Omit from for all history. */
   PUBSHEET_PICKS_FROM: "2026-11-05",
+  /* First Disagree day (4 Nov 2026 backfill, TipBot disagree-picks). Omit from for all history. */
+  DISAGREE_PICKS_FROM: "2026-11-04",
   STAKED_SECTION_LABEL: "Since 12 Nov 2026 (stake brackets start)",
 });
