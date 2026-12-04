@@ -95,6 +95,15 @@ const APPS = {
   "reelreader":    { file: "reelreader/index.html",    features: [], extra: { connect: ["https://reel-reader-e0aw.onrender.com"], media: ["blob:"] } },
   "ico":           { file: "ico/index.html",           features: [] },
   "inspect":       { file: "inspect/index.html",       features: ["maps"], extra: { media: ["blob:", "data:"] } },
+  "lab": {
+    file: "lab/index.html",
+    features: [],
+    extra: {
+      connect: ["https://afl-tipster-bot.onrender.com"],
+      img: ["https://cdn.prod.pricekinetics.com"],
+      worker: ["'self'"],
+    },
+  },
   "assets/studio": { file: "assets/studio/index.html", features: [] },
 };
 
