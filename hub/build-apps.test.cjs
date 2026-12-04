@@ -12,7 +12,7 @@ test('committed hub/apps.json matches the generator (run: node hub/build-apps.cj
 
 test('hub keeps its pre-discovery tiles in the same order, plus discovered apps', () => {
   const visible = JSON.parse(gen.build()).apps.filter(a => !a.hidden).map(a => a.id);
-  assert.deepEqual(visible, ['planner', 'upload', 'search', 'quote', 'timesheet', 'swb', 'fitoff', 'assets', 'company', 'ico', 'reelreader', 'inspect', 'chess-lab']);
+  assert.deepEqual(visible, ['planner', 'upload', 'search', 'quote', 'timesheet', 'swb', 'fitoff', 'assets', 'company', 'ico', 'reelreader', 'inspect', 'chess-lab', 'lab']);
   const ico = JSON.parse(gen.build()).apps.find(a => a.id === 'ico');
   assert.equal(ico.name, 'ICO Generator');
   assert.equal(ico.version, fs.readFileSync(path.join(__dirname, '../ico/VERSION'), 'utf8').trim());
@@ -31,6 +31,11 @@ test('hub keeps its pre-discovery tiles in the same order, plus discovered apps'
   assert.equal(chess.icon, '/hub/icons/chess-lab.svg');
   assert.equal(chess.description, 'Replay your games, puzzles from your own mistakes, and opening stats');
   assert.equal(fs.existsSync(path.join(__dirname, 'icons/chess-lab.svg')), true);
+  const lab = JSON.parse(gen.build()).apps.find(a => a.id === 'lab');
+  assert.equal(lab.name, 'TipDash Lab');
+  assert.equal(lab.path, '/lab/');
+  assert.equal(lab.order, 15);
+  assert.equal(lab.icon, '/lab/favicon.svg');
   assert.equal(JSON.parse(gen.build()).apps.some(a => a.id === 'chess' || a.path === '/chess/'), false);
 });
 

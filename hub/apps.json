@@ -14,6 +14,7 @@
     { "id": "site", "name": "Website", "path": "/", "icon": "/favicon.svg", "color": "#2563eb", "order": 11, "hidden": true },
     { "id": "reelreader", "name": "Reel Reader", "path": "/reelreader/", "icon": "/assets/suite-icons/apps/reelreader.svg?v=1.3.0", "color": "#f472b6", "order": 12, "hidden": false, "version": "0.3.4", "description": "Paste a reel link or upload a video for transcript, captions, steps and recipe details." },
     { "id": "inspect", "name": "Neill Inspect", "path": "/inspect/", "icon": "/inspect/favicon.svg", "color": "#14213D", "order": 13, "hidden": false, "version": "0.3.1", "description": "Smoke alarm safety check and visual switchboard inspection" },
-    { "id": "chess-lab", "name": "Chess Lab", "path": "/chess-lab/", "icon": "/hub/icons/chess-lab.svg", "color": "#e8e6e3", "order": 14, "hidden": false, "description": "Replay your games, puzzles from your own mistakes, and opening stats" }
+    { "id": "chess-lab", "name": "Chess Lab", "path": "/chess-lab/", "icon": "/hub/icons/chess-lab.svg", "color": "#e8e6e3", "order": 14, "hidden": false, "description": "Replay your games, puzzles from your own mistakes, and opening stats" },
+    { "id": "lab", "name": "TipDash Lab", "path": "/lab/", "icon": "/lab/favicon.svg", "color": "#6AA8FF", "order": 15, "hidden": false, "version": "0.1.0", "description": "Owner betting trends, model lab and analytics over your TipBot data" }
   ]
 }

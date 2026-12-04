@@ -1,104 +1,51 @@
-<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>TipDash Lab</title><style>*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e6ecf7;font:14px/1.45 system-ui,sans-serif}
-header{position:sticky;top:0;z-index:5;background:#101a2e;border-bottom:1px solid #26344f;padding:8px 12px}
-#hero{display:flex;gap:8px;overflow-x:auto}.stat{background:#16223a;border-radius:8px;padding:8px 12px;display:flex;flex-direction:column;min-width:120px}.stat b{font-size:18px}.stat .big,.big b{font-size:28px}b.big{font-size:28px}small,.hint{color:#8fa0bd}
-.up{color:#2eaf62}.down{color:#e5595f}#demo{background:#7a5200;color:#fff;padding:6px 10px;border-radius:6px;margin-top:6px;font-weight:600}[hidden]{display:none!important}
-nav,.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}button,select,input{background:#16223a;color:inherit;border:1px solid #324466;border-radius:6px;padding:7px 10px;font:inherit}button{cursor:pointer}button.on,button.primary{background:#2b5fb8;border-color:#2b5fb8}input[type=range]{padding:0;width:100%}
-.wrap{display:flex;align-items:flex-start;gap:12px;padding:12px}#aside{width:270px;flex:none}#filters{display:flex;flex-direction:column;gap:6px}#filters input:not([type=checkbox]){width:100%;min-width:0}#filters .row{flex-wrap:wrap;margin:0}#filters .row input{flex:1}
-details{background:#121d33;border-radius:6px;padding:6px 8px}summary{cursor:pointer}summary.on{color:#6aa8ff;font-weight:700}.checks{max-height:180px;overflow:auto;display:flex;flex-direction:column}.checks.wide{flex-direction:row;flex-wrap:wrap;gap:10px}
-main{flex:1;min-width:0}section{background:#101a2e;border:1px solid #223150;border-radius:10px;padding:12px;margin-bottom:12px}h2{font-size:15px;margin:0 0 8px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px}.grid label{display:flex;flex-direction:column;gap:3px}
-.verdict{font-size:18px;font-weight:700}.scroll{overflow:auto;max-height:65vh}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{padding:6px 9px;border-bottom:1px solid #223150;text-align:left}th{position:sticky;top:0;background:#16223a;cursor:pointer}svg{width:100%;height:auto}
-.slider{display:grid;grid-template-columns:210px 1fr 48px;gap:10px;align-items:center;margin:5px 0}.result{border-top:1px solid #223150;margin-top:8px}
-@media(max-width:760px){.wrap{flex-direction:column;padding:8px}#aside,main{width:100%}#aside{max-height:35vh;overflow:auto}.slider{grid-template-columns:1fr 48px}.slider span{grid-column:1/-1}.stat{min-width:112px}header{display:contents}#hero{position:sticky;top:0;z-index:5;background:#101a2e;padding:6px 8px;border-bottom:1px solid #26344f}.stat b{font-size:15px}.stat b.big{font-size:21px}header .row,#note,#demo{margin:6px 8px;display:flex}}</style></head><body>
-<header><div id="hero"></div><div id="demo" hidden>DEMO DATA: made-up races, not your results. Load real data on the Data tab.</div>
-<div class="row"><nav><button data-t="overview">Overview</button><button data-t="break">Breakdown</button><button data-t="rows">All data</button><button data-t="lab">Model lab</button><button data-t="data">Data</button></nav><select id="source" aria-label="Data source"></select><label>$ per unit <input id="unit" type="number" min="0" step="1" style="width:80px"></label></div><small id="note"></small></header>
-<div class="wrap"><aside id="aside"><details open><summary>Filters</summary><div id="filters"></div></details></aside><main id="main"></main></div>
-<script>/* ===== CORE: pure maths, no DOM ===== */
-const Core=(()=>{
-const num=v=>{if(v===null||v===undefined||v==="")return null;const n=Number(v);return Number.isFinite(n)?n:null};
-function parseCSV(t){const R=[];let r=[],c="",q=false;t=t.replace(/^﻿/,"");for(let i=0;i<t.length;i++){const ch=t[i];if(q){if(ch=='"'){if(t[i+1]=='"'){c+='"';i++}else q=false}else c+=ch}else if(ch=='"')q=true;else if(ch==','){r.push(c);c=""}else if(ch=='\n'){r.push(c);R.push(r);r=[];c=""}else if(ch!='\r')c+=ch}if(c!==""||r.length){r.push(c);R.push(r)}const h=R.shift()||[];return R.filter(x=>x.length>1||x[0]).map(x=>Object.fromEntries(h.map((k,i)=>[k.trim(),x[i]??""])))}
-const dayOf=r=>String(r.date||r.race_day||r.day||(r.period?r.period+"-01":"")||r.post_at||r.created_at||"").slice(0,10);
-/* any row -> ledger fields. profit null = pending/void, not counted */
-function norm(r){const o={...r};o.date=dayOf(r);o.month=o.date.slice(0,7);
- o.weekday=o.date?["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(o.date+"T00:00:00Z").getUTCDay()]||"":"";
- o.profit=num(r.profit??r.profit_units??r.pl_units);
- o.stake=num(r.stake??r.units??r.stake_units??r.staked_units);
- o.odds=num(r.odds??r.tip_odds??r.price);
- const res=String(r.result??"").toLowerCase();
- if(r._daily){o.n=num(r.bets)||0;o.w=num(r.wins)||0}
- else{const live=o.profit!==null&&!/void|scratch|push|pending/.test(res)&&!(o.stake===0);o.n=live?1:0;
-  const won=num(r.won);o.w=live&&(won!==null?won===1:/^(won|win)/.test(res))?1:0}
- if(o.odds){o.price_band=o.odds<2?"$1-2":o.odds<3?"$2-3":o.odds<5?"$3-5":o.odds<8?"$5-8":o.odds<15?"$8-15":"$15+"}
- return o}
-function stats(rows){let p=0,s=0,sk=true,n=0,w=0;const days={},months={};
- for(const r of rows){if(r.profit===null)continue;p+=r.profit;n+=r.n;w+=r.w;if(r.stake===null)sk=false;else if(r.n||r._daily)s+=r.stake;
-  if(r.date){days[r.date]=(days[r.date]||0)+r.profit;const m=months[r.month]||(months[r.month]={month:r.month,profit:0,staked:0,bets:0,wins:0});m.profit+=r.profit;m.staked+=r.stake||0;m.bets+=r.n;m.wins+=r.w}}
- const dk=Object.keys(days).sort();let cum=0,peak=0,dd=0,run=0,worstRun=0;const curve=dk.map(d=>{cum+=days[d];peak=Math.max(peak,cum);dd=Math.max(dd,peak-cum);run=days[d]<0?run+1:0;worstRun=Math.max(worstRun,run);return{date:d,cum,day:days[d]}});
- /* calendar months from first to last, empty months count as 0 */
- const mk=Object.keys(months).sort(),list=[];if(mk.length){let[y,m]=mk[0].split("-").map(Number);for(;;){const k=y+"-"+String(m).padStart(2,"0");list.push(months[k]||{month:k,profit:0,staked:0,bets:0,wins:0});if(k>=mk[mk.length-1])break;if(++m>12){m=1;y++}}}
- /* 30.44-day months over the covered span, so part months don't skew the average */
- const span=dk.length?(Date.parse(dk[dk.length-1])-Date.parse(dk[0]))/864e5+1:0;
- /* 95% range for daily profit, scaled to a month */
- let ci=null;if(dk.length>=10){const all=[];for(let t=Date.parse(dk[0]);t<=Date.parse(dk[dk.length-1]);t+=864e5)all.push(days[new Date(t).toISOString().slice(0,10)]||0);const mu=p/all.length,sd=Math.sqrt(all.reduce((a,x)=>a+(x-mu)**2,0)/(all.length-1)),e=1.96*sd/Math.sqrt(all.length);ci=[(mu-e)*30.44,(mu+e)*30.44]}
- return{profit:p,staked:sk?s:null,bets:n,wins:w,roi:sk&&s>0?p/s:null,strike:n?w/n:null,months:list,curve,maxDD:dd,losingDays:worstRun,span,perMonth:span?p/(span/30.44):0,ci}}
-
-/* ===== model lab ===== */
-const shrink=(w,s)=>{w=num(w);s=num(s);return s===null?null:((w||0)+1)/(s+10)};
-const FEATURES=[
- ["market","Market chance (ln p)",null],
- ["drift","Price drift, open to jump",r=>num(r.pre_jump_drift)],
- ["jockey","Jockey win rate, last 50",r=>shrink(r.jockey_l50_wins,r.jockey_l50_starts)],
- ["jt","Jockey + trainer win rate",r=>shrink(r.jockey_trainer_wins,r.jockey_trainer_starts)],
- ["hj","Horse + jockey win rate",r=>shrink(r.horse_jockey_wins,r.horse_jockey_starts)],
- ["wins10","Wins in last 10",r=>shrink(r.wins_last10,r.starts_last10)],
- ["places10","Places in last 10",r=>shrink(r.places_last10,r.starts_last10)],
- ["laststart","Last start position",r=>num(r.last_start_pos)],
- ["pace","Speed map settle position",r=>num(r.settle_index)],
- ["barrier","Barrier (higher = wider)",r=>num(r.barrier_share)],
- ["weight","Weight vs field",r=>num(r.weight_vs_field)],
- ["prize","Career prize money",r=>num(r.career_prize_money)],
- ["tipsters","Tipster picks",r=>num(r.tipster_picks)],
- ["formpos","Positive form flags",r=>num(r.form_indicators_pos)],
- ["formneg","Negative form flags",r=>num(r.form_indicators_neg)]];
-function prepare(rows){const ev={};for(const r of rows){if(!r.event_id||String(r.scratched)==="1")continue;(ev[r.event_id]=ev[r.event_id]||[]).push(r)}
- const races=[];let skipped=0;
- for(const id in ev){const R=ev[id];if(R.length<2||!R.some(r=>num(r.position)===1)||!R.every(r=>num(r.market_p_pre_jump)>0)){skipped++;continue}
-  const z=R.map(()=>[Math.log(0)]);R.forEach((r,i)=>z[i]=[Math.log(num(r.market_p_pre_jump))]);
-  for(let k=1;k<FEATURES.length;k++){const v=R.map(FEATURES[k][2]),ok=v.filter(x=>x!==null),mu=ok.reduce((a,b)=>a+b,0)/(ok.length||1),sd=Math.sqrt(ok.reduce((a,b)=>a+(b-mu)**2,0)/(ok.length||1));v.forEach((x,i)=>z[i].push(x===null||!(sd>1e-12)?0:Math.max(-2.5,Math.min(2.5,(x-mu)/sd))))}
-  races.push({id,date:dayOf(R[0]),R,z})}
- races.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);return{races,skipped}}
-function stakeFor(p,price,c){const edge=p*price-1;
- if(c.staking==="tipbot")return p>=.7?2:p>=.4?1:p>=.3?.5:0;
- if(c.staking==="kelly")return edge>0&&price>1?Math.min(c.cap,c.kelly*100*edge/(price-1)):0; /* bank = 100u */
- return c.flat}
-function run(races,w,c,detail){let profit=0,staked=0,bets=0,wins=0;const out=[];
- for(const rc of races){const{R,z}=rc;let max=-1e18;const s=z.map(v=>{let t=0;for(let k=0;k<v.length;k++)t+=(w[k]||0)*v[k];if(t>max)max=t;return t});let tot=0;const e=s.map(t=>{const x=Math.exp(t-max);tot+=x;return x});
-  let cand=[];for(let i=0;i<R.length;i++){const p=e[i]/tot,price=num(R[i][c.priceField]);if(!price||price<=1)continue;cand.push({i,p,price,edge:p*price-1})}
-  if(c.select==="top")cand=cand.sort((a,b)=>b.p-a.p).slice(0,1);else if(c.select==="value")cand=cand.sort((a,b)=>b.edge-a.edge).slice(0,1);
-  for(const x of cand){if(x.p<c.minP||x.price<c.minOdds||x.price>c.maxOdds||x.edge<c.minEdge)continue;const r=R[x.i];
-   let price=x.price,hit=num(r.position)===1;
-   if(c.market==="place"){price=num(r.close_place);hit=num(r.placed)===1;if(!price)continue}
-   const st=stakeFor(x.p,x.price,c);if(!(st>0))continue;const pl=hit?st*(price-1):-st;profit+=pl;staked+=st;bets++;if(hit)wins++;
-   if(detail)out.push({...r,date:rc.date,odds:price,stake:st,profit:pl,won:hit?1:0,result:hit?"won":"lost",model_p:Math.round(x.p*1e4)/1e4,edge:Math.round(x.edge*1e4)/1e4})}}
- return{profit,staked,bets,wins,roi:staked?profit/staked:0,rows:out}}
-function randomTrial(base,rnd){const w=FEATURES.map((f,k)=>k===0?+(rnd()*2).toFixed(2):(rnd()<.6?0:+(rnd()*1.2-.6).toFixed(2)));
- const pick=a=>a[Math.floor(rnd()*a.length)];
- return{w,c:{...base,select:pick(["top","value"]),minP:pick([0,.1,.2,.3,.4]),minEdge:pick([-1,0,.05,.1,.2]),minOdds:pick([1,1.5,2,3]),maxOdds:pick([5,8,15,30,1000])}}}
-const rng=seed=>()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296};
-return{num,parseCSV,norm,stats,FEATURES,prepare,run,randomTrial,rng}})();
-if(typeof module!=="undefined")module.exports=Core;
-</script><script>/* ===== DATA SOURCES — Grok Bot: this block is the only thing to edit ===== */
-const CONFIG={
- API_BASE:"https://afl-tipster-bot.onrender.com",
- TOKEN_KEYS:["tipbot_token","nd_models_owner_token","nd_owner_token"],
- TRAINING_FROM:"2026-10-01",
- ENDPOINTS:{
-  trends:"/api/owner/tipster-trends?days=400&tips=1",            /* EXISTS: racing tips, newest 500 */
-  training:"/api/owner/horse/training.csv?from={from}&to={to}",  /* EXISTS: every runner, 62-day chunks */
-  modelStats:"/api/model-stats?from=all",                        /* EXISTS: needs CORS for this origin */
-  allBets:"/api/owner/bets?from=2025-01-01",                     /* GROK TODO #1 */
-  modelPicks:"/api/model-stats/picks?from=all",                  /* GROK TODO #2 */
-  bankroll:""                                                    /* GROK TODO #3: bookie statements JSON {statements:[]} */
- }};
+/* TipDash Lab UI. Sign-in lives in auth.js only. */
+(function () {
+"use strict";
+const APP_VERSION = "0.1.0";
+const Core = window.NDLabCore;
+const Config = window.NDLabConfig;
+const Auth = window.NDLabAuth;
+const Api = window.NDLabApi;
+const Demo = window.NDLabDemo;
+const Imp = window.NDLabImport;
+let LOADERS;
+const storage = window.localStorage;
+const isSignedIn = () => !!Auth.readToken(storage);
+function updateAuthUi() {
+  const signed = isSignedIn();
+  const hasData = Object.keys(DS).length > 0;
+  const gate = document.getElementById("auth-gate");
+  const shell = document.getElementById("app-shell");
+  const gateMsg = document.getElementById("gate-message");
+  const signout = document.getElementById("btn-signout");
+  if (gate) gate.hidden = signed;
+  if (shell) shell.hidden = !signed && !hasData;
+  if (signout) signout.hidden = !signed;
+  if (gateMsg && !signed) {
+    const err = Auth.getAuthError();
+    gateMsg.textContent = err ? Auth.describeAuthError(err) : "";
+  }
+  const discord = document.getElementById("btn-discord");
+  if (discord && !discord.dataset.wired) {
+    discord.href = Auth.loginUrl(location.origin);
+    discord.dataset.wired = "1";
+  }
+}
+async function finishSignIn() {
+  const code = Auth.takePendingCode();
+  if (code) {
+    const r = await Auth.exchangeAndStore(code, storage);
+    if (!r.ok) updateAuthUi();
+  }
+  updateAuthUi();
+}
+function tryDemo() {
+  setRunners(Demo.generateRunners(Core), true);
+  use("lab");
+  tab = "overview";
+  updateAuthUi();
+  refresh();
+}
 const $=s=>document.querySelector(s);
 const el=(t,a={},...k)=>{const e=document.createElement(t);for(const[x,v]of Object.entries(a)){if(x.startsWith("on"))e[x]=v;else if(x==="class")e.className=v;else if(v!==false&&v!=null)e.setAttribute(x,v===true?"":v)}e.append(...k.filter(x=>x!=null));return e};
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
@@ -225,38 +172,181 @@ function search(){const races=labRaces();if(races.length<50){$("#prog").textCont
   if(!best){if(p)p.textContent="No setting placed enough bets. Loosen the rules.";const b=$("#optbtn");if(b)b.disabled=false;return}
   best.te=Core.run(te,best.w,best.c);worst.te=Core.run(te,worst.w,worst.c);M.opt={best,worst,n:M.n,train:tr.length,test:te.length};render()};step()}
 
-/* ===== loading ===== */
-let pasted="";
-const token=()=>pasted||CONFIG.TOKEN_KEYS.map(store.get).find(Boolean)||"";
-async function api(path,text){if(!token())throw Error("not signed in (no token)");const r=await fetch(CONFIG.API_BASE+path,{headers:{Authorization:"Bearer "+token()},credentials:"omit",cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);return text?r.text():r.json()}
-function setRunners(rows,demo){RUNNERS=rows;runnersDemo=demo;prepared=null;M.opt=null;addDataset("runners","Horse runners (every starter)",rows.map(r=>({...r,date:r.race_day})),demo,"One row per horse per race. No profit until bet rules are applied: use Model lab.");applyModel()}
-const LOADERS={
- "Racing tips (actual)":async()=>{const j=await api(CONFIG.ENDPOINTS.trends);const n=Object.fromEntries((j.tipsters||[]).map(t=>[t.guild_id,t.name]));if(!j.tips?.length)throw Error("no tips returned");addDataset("tips","Racing tips (actual)",j.tips.map(t=>({...t,server:n[t.guild_id]||t.guild_id})),false,"Settled racing singles, newest 500. The same tip in two servers counts twice: filter by server.");use("tips")},
- "All bets, all sports":async()=>{const j=await api(CONFIG.ENDPOINTS.allBets);addDataset("bets","All bets (actual)",j.bets,false);use("bets")},
- "Horse runners":async()=>{let all=[],a=Date.parse(CONFIG.TRAINING_FROM);const now=Date.now(),iso=t=>new Date(t).toISOString().slice(0,10);for(;a<=now;a+=60*864e5){all=all.concat(Core.parseCSV(await api(CONFIG.ENDPOINTS.training.replace("{from}",iso(a)).replace("{to}",iso(Math.min(now,a+59*864e5))),true)))}if(!all.length)throw Error("no rows stored");setRunners(all,false);use("lab")},
- "Model picks":async()=>{try{const j=await api(CONFIG.ENDPOINTS.modelPicks);addDataset("models","Model picks (7am)",j.picks,false,"Defaults to With price so agreed picks are not double counted.")}catch(e){const j=await api(CONFIG.ENDPOINTS.modelStats);const rows=[];for(const[m,b]of Object.entries(j.models||{}))for(const d of b.daily||[])if(d.picks)rows.push({...d,model:m,stake:null,_daily:true});if(!rows.length)throw e;addDataset("models","Model results by day",rows,false,"Daily totals only (no ROI) until the model picks endpoint exists.")}use("models")},
- "Bookie statements ($)":async()=>{if(!CONFIG.ENDPOINTS.bankroll)throw Error("endpoint not set: import the CSV instead");const j=await api(CONFIG.ENDPOINTS.bankroll);bank(j.statements)}};
-function bank(rows){addDataset("bankroll","Bookie statements ($)",rows.filter(r=>r.status==="complete").map(r=>({...r,date:r.period+"-01",profit:r.net===""||r.net==null?null:Number(r.net),stake:Number(r.spent)||null,result:"",_daily:true,wins:0})),false,"Real dollars, monthly, complete statements only. All sports, not just horses. Daily figures and ranges are not meaningful.");use("bankroll")}
-async function importFile(file){const t=await file.text();let rows;if(/\.json$/i.test(file.name)){const j=JSON.parse(t);rows=Array.isArray(j)?j:j.bets||j.tips||j.picks||j.statements||j.rows}else rows=Core.parseCSV(t);if(!rows?.length)throw Error("no rows found");
- if("market_p_pre_jump"in rows[0]){setRunners(rows,false);use("lab")}else if("bookie_id"in rows[0]&&"period"in rows[0])bank(rows);else{const id="file"+Object.keys(DS).length;addDataset(id,file.name,rows,false,"Imported file.");use(id)}}
-function dataTab(){const log=el("div",{id:"log"});const say=(m,bad)=>$("#log").append(el("p",{class:bad?"down":"up"},m));
- return[card("Load live data",el("p",{},token()?"Sign-in token found.":"No sign-in found. Log in to TipDash on this site, or paste a session token (kept only until you close the page)."),el("input",{type:"password",placeholder:"Paste session token",onchange:e=>{pasted=e.target.value.trim();render()}}),
-  el("div",{class:"row"},...Object.entries(LOADERS).map(([n,f])=>el("button",{class:"primary",onclick:async e=>{e.target.disabled=true;try{await f();tab="overview";render()}catch(x){say(n+": "+x.message,true);e.target.disabled=false}}},n))),log),
- card("Or import a file",el("p",{},"CSV or JSON: horse training export, bookie statements CSV, or any bet list with date and profit_units columns. Files stay in your browser."),el("input",{type:"file",accept:".csv,.json",onchange:async e=>{try{await importFile(e.target.files[0]);tab="overview";render()}catch(x){say(x.message,true)}}})),
- card("Where each number comes from",table(["name","path","status"],[["Racing tips",CONFIG.ENDPOINTS.trends,"exists (owner)"],["Horse runners",CONFIG.ENDPOINTS.training,"exists (owner)"],["Model daily stats",CONFIG.ENDPOINTS.modelStats,"exists, needs CORS"],["All bets",CONFIG.ENDPOINTS.allBets,"TO BUILD"],["Model picks",CONFIG.ENDPOINTS.modelPicks,"TO BUILD"],["Bookie statements",CONFIG.ENDPOINTS.bankroll||"(unset)","TO BUILD / CSV"]].map(([name,path,status])=>({name,path,status})),["",1],()=>{}))]}
-
 function refresh(){view=applyFilters();render()}
 function render(){header(Core.stats(view));document.querySelectorAll("nav button").forEach(b=>b.className=b.dataset.t===tab?"on":"");
  const f=tab==="overview"?()=>overview(Core.stats(view)):tab==="break"?breakdown:tab==="rows"?rowsTab:tab==="lab"?lab:dataTab;$("#main").replaceChildren(...f());$("#aside").hidden=tab==="lab"||tab==="data"}
 
-function demo(){const r=Core.rng(42),rows=[],venues=["Flemington","Caulfield","Sandown","Pakenham","Randwick","Eagle Farm"],jk=["Jockey A","Jockey B","Jockey C","Jockey D"];
- for(let d=0;d<90;d++){const day=new Date(Date.UTC(2026,8,5)+d*864e5).toISOString().slice(0,10);for(let n=1;n<=6;n++){const size=7+Math.floor(r()*7),s=Array.from({length:size},()=>Math.exp(r()*2.4)),T=s.reduce((a,b)=>a+b),p=s.map(x=>x/T);let x=r(),win=0;while(x>p[win]){x-=p[win];win++}const venue=venues[d%6];
-  p.forEach((q,i)=>{const price=+Math.max(1.05,.86/q).toFixed(2);rows.push({race_day:day,event_id:"demo-"+day+"-"+n,venue,country:"AUS",race_number:n,horse:"Demo Horse "+(i+1),jockey:jk[Math.floor(r()*4)],barrier:i+1,barrier_share:i/(size-1),field_size:size,distance_m:[1000,1200,1400,1600,2000][n%5],track_condition:["Good4","Soft5","Heavy8"][d%3],pre_jump_win:price,open_win:+(price*(.85+r()*.3)).toFixed(2),nine_am_win:price,high_win:+(price*1.15).toFixed(2),close_win:price,close_place:+(1+(price-1)/3.5).toFixed(2),market_p_pre_jump:q,pre_jump_drift:r()*.4-.2,jockey_l50_starts:50,jockey_l50_wins:Math.floor(r()*14),wins_last10:Math.floor(r()*4),places_last10:Math.floor(r()*6),starts_last10:10,settle_index:r()*10,weight_vs_field:r()*4-2,position:i===win?1:2+((i+1)%5),won:i===win?1:0,placed:i===win||r()<.22?1:0,scratched:0})})}}
- setRunners(rows,true);use("lab")}
-$("#source").onchange=e=>use(e.target.value);
-$("#unit").value=store.get("lab_unit")||10;$("#unit").oninput=e=>{store.set("lab_unit",e.target.value);render()};
-document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{tab=b.dataset.t;if(tab==="lab"&&RUNNERS){active="lab";$("#source").value="lab";buildFilters()}view=applyFilters();render()});
-if(matchMedia("(max-width:760px)").matches)$("#aside details").open=false;
-demo();
-if(token())LOADERS["Racing tips (actual)"]().catch(()=>{});
-</script></body></html>
+function bank(rows) {
+  bankFromRows(rows);
+}
+function bankFromRows(rows) {
+  addDataset(
+    "bankroll",
+    "Bookie statements ($)",
+    Imp.mapBankrollRows(rows),
+    false,
+    "Real dollars, monthly, complete statements only. All sports, not just horses. Daily figures and ranges are not meaningful."
+  );
+  use("bankroll");
+}
+function setRunners(rows, demo) {
+  RUNNERS = rows;
+  runnersDemo = demo;
+  prepared = null;
+  M.opt = null;
+  addDataset(
+    "runners",
+    "Horse runners (every starter)",
+    rows.map((r) => ({ ...r, date: r.race_day })),
+    demo,
+    "One row per horse per race. No profit until bet rules are applied: use Model lab."
+  );
+  applyModel();
+}
+async function importFile(file) {
+  const t = await file.text();
+  const rows = Imp.rowsFromFile(file.name, t, Core.parseCSV);
+  const route = Imp.routeImport(rows);
+  if (route.kind === "runners") {
+    setRunners(route.rows, false);
+    use("lab");
+  } else if (route.kind === "bankroll") bankFromRows(route.rows);
+  else {
+    const id = "file" + Object.keys(DS).length;
+    addDataset(id, file.name, route.rows, false, "Imported file.");
+    use(id);
+  }
+  updateAuthUi();
+}
+function dataTab() {
+  const log = el("div", { id: "log" });
+  const say = (m, bad) => document.querySelector("#log")?.append(el("p", { class: bad ? "down" : "up" }, m));
+  const live = isSignedIn()
+    ? card(
+        "Load live data",
+        el("p", {}, "Signed in. Pick a feed to fetch from TipBot."), 
+        el(
+          "div",
+          { class: "row" },
+          ...Object.entries(LOADERS).map(([n, f]) =>
+            el(
+              "button",
+              {
+                class: "primary",
+                onclick: async (e) => {
+                  e.target.disabled = true;
+                  try {
+                    await f();
+                    tab = "overview";
+                    render();
+                  } catch (x) {
+                    say(n + ": " + x.message, true);
+                    e.target.disabled = false;
+                  }
+                },
+              },
+              n
+            )
+          )
+        ),
+        log
+      )
+    : card(
+        "Live data",
+        el("p", {}, "Sign in with Discord to load owner feeds from TipBot."), 
+        el("p", { class: "hint" }, "Demo data and file import work without signing in.")
+      );
+  const endpoints = Config.ENDPOINTS;
+  return [
+    live,
+    card(
+      "Demo or import",
+      el("div", { class: "row" },
+        el("button", { class: "btn", onclick: () => tryDemo() }, "Try demo data"),
+        el("input", {
+          type: "file",
+          accept: ".csv,.json",
+          onchange: async (e) => {
+            try {
+              await importFile(e.target.files[0]);
+              tab = "overview";
+              render();
+            } catch (x) {
+              say(x.message, true);
+            }
+          },
+        })
+      ),
+      el(
+        "p",
+        { class: "hint" },
+        "CSV or JSON: horse training export, bookie statements CSV, or any bet list with date and profit_units. Files stay in your browser."
+      )
+    ),
+    card(
+      "Where each number comes from",
+      table(
+        ["name", "path", "status"],
+        [
+          ["Racing tips", endpoints.trends, "exists (owner)"],
+          ["Horse runners", endpoints.training, "exists (owner)"],
+          ["Model daily stats", endpoints.modelStats, "exists, needs CORS"],
+          ["All bets", endpoints.allBets + "?from=…", "TO BUILD"],
+          ["Model picks", endpoints.modelPicks, "TO BUILD"],
+          ["Bookie statements", "(CSV import)", "CSV import only"],
+        ].map(([name, path, status]) => ({ name, path, status })),
+        ["", 1],
+        () => {}
+      )
+    ),
+  ];
+}
+function wireChrome() {
+  const src = $("#source");
+  if (src) src.onchange = (e) => use(e.target.value);
+  const unitEl = $("#unit");
+  if (unitEl) {
+    unitEl.value = store.get("lab_unit") || 10;
+    unitEl.oninput = (e) => {
+      store.set("lab_unit", e.target.value);
+      render();
+    };
+  }
+  document.querySelectorAll("nav button").forEach((b) => {
+    b.onclick = () => {
+      tab = b.dataset.t;
+      if (tab === "lab" && RUNNERS) {
+        active = "lab";
+        $("#source").value = "lab";
+        buildFilters();
+      }
+      view = applyFilters();
+      render();
+    };
+  });
+  const so = document.getElementById("btn-signout");
+  if (so) so.onclick = () => { Auth.clearToken(storage); updateAuthUi(); render(); };
+  const tryBtn = document.getElementById("btn-try-demo");
+  if (tryBtn) tryBtn.onclick = () => tryDemo();
+  const imp = document.getElementById("gate-import");
+  if (imp) imp.onchange = async (e) => { try { await importFile(e.target.files[0]); tab = "data"; updateAuthUi(); render(); } catch (x) { alert(x.message); } };
+}
+function boot() {
+  const loaderApi = window.NDLabLoaders.create({
+    Core, Api, Auth, Config, storage, addDataset, use, setRunners, bankFromRows,
+  });
+  LOADERS = loaderApi.LOADERS;
+  wireChrome();
+  if (matchMedia("(max-width:760px)").matches) {
+    const det = document.querySelector("#aside details");
+    if (det) det.open = false;
+  }
+  finishSignIn().then(() => {
+    if (Demo.isDemoHost() && Demo.isDemoQuery()) tryDemo();
+    else if (isSignedIn() && LOADERS) LOADERS["Racing tips (actual)"]().catch(() => {});
+    updateAuthUi();
+  });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+else boot();
+})();

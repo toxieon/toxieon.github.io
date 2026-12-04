@@ -1,0 +1,3 @@
+# TipDash Lab changelog
+
+## 0.1.0 · 2026-12-04 · initial · Owner analytics at /lab/: suite shell (Neill Data dark theme, Discord sign-in via isolated auth.js), live loaders for tipster trends, training CSV chunks, model stats and model picks (soft not-live when routes 404), demo data and CSV/JSON import including bookie statements (no statements API). Links to /models/. Hub tile order 15. Service worker lab-0.1.0.
