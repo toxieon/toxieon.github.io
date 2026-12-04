@@ -3,6 +3,5 @@ Allow: /
 Disallow: /timesheetlive/
 Disallow: /blackbook/
 Disallow: /models/
-Disallow: /lab/
 
 Sitemap: https://neilldata.com/sitemap.xml
