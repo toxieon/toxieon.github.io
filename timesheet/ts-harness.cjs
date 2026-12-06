@@ -54,7 +54,8 @@ function loadApp(seedState, extra = {}) {
     const p = path.join(__dirname, f);
     if (fs.existsSync(p)) vm.runInContext(fs.readFileSync(p, "utf8"), ctx, { filename: path.basename(f) });
   }
-  vm.runInContext(main, ctx, { filename: "timesheet-inline.js" });
+  // Unique filename so Node does not reuse one TsTravel module (prefetch cache) across tests.
+  vm.runInContext(main, ctx, { filename: `timesheet-inline-${store.size}-${Math.random().toString(36).slice(2)}.js` });
   return ctx;
 }
 module.exports = { loadApp };

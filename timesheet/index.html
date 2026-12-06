@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YbLTsAD2GvovqoeeQad05nukW4oE444CpI0WzQAx/Pk=' https://accounts.google.com/gsi/client https://apis.google.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com https://drive.google.com https://tile.openstreetmap.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://apis.google.com https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://nominatim.openstreetmap.org data: blob:; frame-src https://accounts.google.com/gsi/ https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3yiFrZR6uTQF8UDCnt83FWBUOnsFJQcRXXyQgI+O4WM=' https://accounts.google.com/gsi/client https://apis.google.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com https://drive.google.com https://tile.openstreetmap.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://apis.google.com https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://nominatim.openstreetmap.org data: blob:; frame-src https://accounts.google.com/gsi/ https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0d0d0d" />
 <title>Timesheet — Neill Data</title>
@@ -16,19 +16,19 @@
 <script src="../shared/nd-auth.js"></script>
 <script src="../shared/nd-ui.js"></script>
 <script src="../shared/nd-recent-jobs.js?v=1"></script>
-<script src="ts-time.js?v=0.8.2"></script>
+<script src="ts-time.js?v=0.8.3"></script>
 <!-- Leaflet 1.9.4, BSD-2-Clause (vendor/leaflet/LICENSE). Tiles © OpenStreetMap contributors. -->
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="ts-map.js?v=0.8.2"></script>
-<script src="ts-clipboard.js?v=0.8.2"></script>
+<script src="ts-map.js?v=0.8.3"></script>
+<script src="ts-clipboard.js?v=0.8.3"></script>
 <script src="../shared/vendor/sheetjs/xlsx.full.min.js"></script>
-<script src="ts-export-xlsx.js?v=0.8.2"></script>
-<script src="ts-fuel.js?v=0.8.2"></script>
+<script src="ts-export-xlsx.js?v=0.8.3"></script>
+<script src="ts-fuel.js?v=0.8.3"></script>
 <script src="../assets/here.js"></script>
 <script src="../assets/address-autocomplete.js"></script>
-<script src="../shared/nd-site-match.js?v=0.8.2"></script>
-<script src="../shared/nd-gate-codes.js?v=0.8.2"></script>
+<script src="../shared/nd-site-match.js?v=0.8.3"></script>
+<script src="../shared/nd-gate-codes.js?v=0.8.3"></script>
 <script src="../assets/logo.js"></script>
 <script src="../assets/doc-invoice.js"></script>
 <script src="../assets/status-tint.js"></script>
@@ -475,6 +475,9 @@ body.ts-tl-dragging { overscroll-behavior: none; }
         <label><input type="checkbox" id="xo-travelTime"> Travel time</label>
         <label><input type="checkbox" id="xo-travelCost"> Travel cost</label>
         <label><input type="checkbox" id="xo-tripCount"> Trip count</label>
+        <label><input type="checkbox" id="xo-jobSite" checked> Job site</label>
+        <label><input type="checkbox" id="xo-dayTotals" checked> Day totals</label>
+        <label><input type="checkbox" id="xo-notes"> Notes</label>
       </div>
       <div class="preview-box" id="preview"></div>
       <div class="week-map-wrap" id="week-map-wrap" hidden>
@@ -850,7 +853,7 @@ body.ts-tl-dragging { overscroll-behavior: none; }
 
 <script>
 /* Timesheet — single-file build. Reads/writes Google Sheets via TsSheets (gapi). */
-const APP_VERSION = '0.8.2';   // see timesheet/VERSIONING.md
+const APP_VERSION = '0.8.3';   // see timesheet/VERSIONING.md
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('app-version'); if (v) v.textContent = 'Timesheet v' + APP_VERSION; });
 
 /* ----- CONFIG ----- */
@@ -2124,7 +2127,7 @@ const TsExport = (() => {
         const hrs = parseFloat(s.total_hours) || 0;
         const name = cleanName(s.job_name, '') || cleanName(job && job.job_name, '') || cleanName(s.address_confirmed, '') || 'Unnamed job';
         total += hrs; ot += parseFloat(s.overtime_hours) || 0; breakMin += sessionBreakMinutes(s);
-        rows.push({ name, on: fmtT(s.time_on_rounded || s.time_on, use24), off: fmtT(s.time_off_rounded || s.time_off, use24), hours: hrs, breakMin: sessionBreakMinutes(s) });
+        rows.push({ name, on: fmtT(s.time_on_rounded || s.time_on, use24), off: fmtT(s.time_off_rounded || s.time_off, use24), hours: hrs, breakMin: sessionBreakMinutes(s), notes: cleanName(s.notes, '') });
         addSite(name, hrs).days.add(iso);
       });
       dayStatic.forEach(sd => {
@@ -2142,12 +2145,25 @@ const TsExport = (() => {
       .sort((a, b) => b.hours - a.hours || a.name.localeCompare(b.name));
     return { start, range: fmtRange(start), name: exporterName(st), employer: cleanName(st.settings.employerName, ''), days, sites: siteList, totals, dayCount: days.length };
   }
-  /* 0.6.1 — optional export extras; all off keeps the text byte-identical. */
+  /* 0.6.1 / 0.8.3 — export extras toggles control travel legs, km/cost and weekly travel sections. */
   const EXPORT_OPTS_KEY = 'ts_export_opts_v1';
   function getExportOpts() {
     let o = {};
     try { o = JSON.parse(localStorage.getItem(EXPORT_OPTS_KEY) || '{}') || {}; } catch (e) { o = {}; }
-    return { travelTime: o.travelTime === true, travelCost: o.travelCost === true, tripCount: o.tripCount === true };
+    return {
+      travelTime: o.travelTime === true,
+      travelCost: o.travelCost === true,
+      tripCount: o.tripCount === true,
+      jobSite: o.jobSite !== false,
+      dayTotals: o.dayTotals !== false,
+      notes: o.notes === true,
+    };
+  }
+  function exportRowLine(row, xo) {
+    const bits = [`  ${row.on}–${row.off}`];
+    if (xo.jobSite !== false) bits.push(row.name);
+    bits.push(fmtHrs(row.hours));
+    return bits.join('  ·  ');
   }
   function setExportOpts(patch) {
     const o = Object.assign(getExportOpts(), patch || {});
@@ -2167,7 +2183,8 @@ const TsExport = (() => {
   function formatWeekPreview(weekStart) {
     const st = getState();
     const xo = getExportOpts();
-    const anyExtra = xo.travelTime || xo.travelCost || xo.tripCount;
+    const anyTravel = xo.travelTime || xo.travelCost || xo.tripCount;
+    const showLegTravel = xo.travelCost || xo.tripCount;
     const wx = { mins: 0, cost: 0, trips: 0 };
     const m = buildWeekModel(weekStart);
     const start = startOfWeek(weekStart, st.settings.firstDayOfWeek);
@@ -2184,48 +2201,53 @@ const TsExport = (() => {
     m.days.forEach(d => {
       lines.push('');
       lines.push(d.label);
-      d.rows.forEach(r => lines.push(`  ${r.on}–${r.off}  ·  ${r.name}  ·  ${fmtHrs(r.hours)}`));
+      d.rows.forEach(r => {
+        lines.push(exportRowLine(r, xo));
+        if (xo.notes && r.notes) lines.push(`    Note: ${r.notes}`);
+      });
       const daySessions = window.TsTravel ? TsTravel.sortDaySessions(weekSessions.filter(s => s.date === d.iso)) : [];
-      if (daySessions.length && window.TsTravel) {
+      if (showLegTravel && daySessions.length && window.TsTravel) {
         const cached = TsTravel.getDayTravelCache(d.iso, daySessions, st);
         if (cached) {
-          const ex = TsTravel.travelExportLines(cached);
+          const ex = TsTravel.travelExportLines(cached, xo);
           ex.lines.forEach(l => lines.push(l));
           if (ex.hasData) {
             anyTravelData = true;
             weekTravelCost += ex.cost;
             weekTravelKm += ex.km;
           }
-        } else {
+        } else if (xo.travelCost) {
           lines.push('  Travel: km/cost omitted (distances unavailable for this day).');
         }
       }
-      if (anyExtra) {
+      if (anyTravel) {
         const est = window.TsTravel ? TsTravel.estimateDayTravel(daySessions, st) : { cost: 0, trips: 0 };
         const mins = dayTravelMinutes(daySessions);
         const bits = [];
         if (xo.travelTime) { bits.push(`travel time ${fmtMins(mins)}`); wx.mins += mins; }
         if (xo.travelCost) { bits.push(`travel cost $${est.cost.toFixed(2)}`); wx.cost += est.cost; }
         if (xo.tripCount) { bits.push(`trips ${est.trips}`); wx.trips += est.trips; }
-        lines.push(`  Extras: ${bits.join('  ·  ')}`);
+        if (bits.length) lines.push(`  Extras: ${bits.join('  ·  ')}`);
       }
-      const extras = [];
-      if (d.breakMin > 0) extras.push(`break ${d.breakMin} min`);
-      if (d.ot > 0) extras.push(`OT ${fmtHrs(d.ot)}`);
-      lines.push(`  Day total: ${fmtHrs(d.total)}${extras.length ? '  (' + extras.join(', ') + ')' : ''}`);
+      if (xo.dayTotals !== false) {
+        const extras = [];
+        if (d.breakMin > 0) extras.push(`break ${d.breakMin} min`);
+        if (d.ot > 0) extras.push(`OT ${fmtHrs(d.ot)}`);
+        lines.push(`  Day total: ${fmtHrs(d.total)}${extras.length ? '  (' + extras.join(', ') + ')' : ''}`);
+      }
     });
     lines.push('');
     lines.push(RULE);
     lines.push('WEEKLY SUMMARY — HOURS BY SITE');
     lines.push('');
     m.sites.forEach(s => lines.push(`  ${s.name} — ${fmtHrs(s.hours)}${s.dayCount > 1 ? ` (${s.dayCount} days)` : ''}`));
-    if (anyTravelData && window.TsTravel) {
+    if (xo.travelCost && anyTravelData && window.TsTravel) {
       lines.push(RULE);
       lines.push('WEEKLY TRAVEL COST');
       lines.push('');
       lines.push(`  ${TsTravel.fmtKm(weekTravelKm)}  ·  ${TsTravel.fmtMoney(weekTravelCost)}`);
     }
-    if (anyExtra) {
+    if (anyTravel) {
       const bits = [];
       if (xo.travelTime) bits.push(`Travel time: ${fmtMins(wx.mins)}`);
       if (xo.travelCost) bits.push(`Travel cost: $${wx.cost.toFixed(2)}`);
@@ -2401,7 +2423,7 @@ const TsExport = (() => {
     toast('Excel downloaded');
     return { name, model };
   }
-  return { formatWeekPreview, getExportOpts, setExportOpts, dayTravelMinutes, buildTimesheetText, buildWeekModel, fmtHrs, exporterName: () => exporterName(getState()), composeMailUrl, copyTimesheet, openInMail, exportCsv, printPdf, exportExcel, buildExcelModel, allTimeDateRange, sessionsForDateRange, staticDaysForDateRange };
+  return { formatWeekPreview, getExportOpts, setExportOpts, exportRowLine, dayTravelMinutes, buildTimesheetText, buildWeekModel, fmtHrs, exporterName: () => exporterName(getState()), composeMailUrl, copyTimesheet, openInMail, exportCsv, printPdf, exportExcel, buildExcelModel, allTimeDateRange, sessionsForDateRange, staticDaysForDateRange };
 })();
 window.TsExport = TsExport;
 
@@ -3008,25 +3030,41 @@ const TsTravel = (() => {
     return `${leg.from.name} → ${leg.to.name}`;
   }
   /** Plain-text travel block for weekly export (matches History day fuel maths). */
-  function travelExportLines(travel) {
+  function travelExportLines(travel, opts) {
     if (!travel) return { lines: [], cost: 0, km: 0, hasData: false };
+    opts = opts || { travelCost: true, tripCount: true };
+    const showCost = opts.travelCost === true;
+    const showTrips = opts.tripCount === true;
+    const showLegs = showCost || showTrips;
+    if (!showLegs) return { lines: [], cost: 0, km: 0, hasData: false };
     const { legs, totalKm, cost, eff, price, usableCount, needsHome, needsDepot, includeCommute, privateKm } = travel;
     if (!legs || !legs.length) return { lines: [], cost: 0, km: 0, hasData: false };
     const lines = ['  Travel'];
     legs.forEach(leg => {
       const label = legLabelText(leg);
-      if (leg.skipped) lines.push(`    ${label}  ·  no coords`);
-      else {
+      if (leg.skipped) {
+        if (showTrips) lines.push(`    ${label}  ·  no coords`);
+        return;
+      }
+      const bits = [label];
+      if (showCost) {
         const workKm = leg.private ? 0 : leg.km;
         const c = leg.private ? 0 : legFuelCost(leg, eff, price);
-        const priv = leg.private ? '  ·  private' : '';
-        lines.push(`    ${label}  ·  ${fmtKm(workKm)}  ·  ${c != null ? fmtMoney(c) : '—'}${priv}`);
+        bits.push(fmtKm(workKm));
+        bits.push(c != null ? fmtMoney(c) : '—');
+        if (leg.private) bits.push('private');
       }
+      lines.push(`    ${bits.join('  ·  ')}`);
     });
     if (usableCount > 0) {
-      lines.push(`  Day travel total: ${fmtKm(totalKm)}  ·  ${fmtMoney(cost)}`);
-      if (privateKm > 0) lines.push(`  Private (overridden): ${fmtKm(privateKm)}`);
-      return { lines, cost: Number.isFinite(cost) ? cost : 0, km: totalKm, hasData: true };
+      const tot = [];
+      if (showCost) {
+        tot.push(fmtKm(totalKm));
+        tot.push(fmtMoney(cost));
+      } else if (showTrips) tot.push(`${usableCount} trip${usableCount === 1 ? '' : 's'}`);
+      if (tot.length) lines.push(`  Day travel total: ${tot.join('  ·  ')}`);
+      if (showCost && privateKm > 0) lines.push(`  Private (overridden): ${fmtKm(privateKm)}`);
+      return { lines, cost: showCost && Number.isFinite(cost) ? cost : 0, km: showCost ? totalKm : 0, hasData: true };
     }
     if (needsDepot) lines.push('  Depot km pending workplace coordinates in Settings.');
     if (needsHome && (includeCommute || needsDepot)) lines.push('  Commute km pending home coordinates in Settings.');
@@ -3151,7 +3189,8 @@ const TsTravel = (() => {
     const cost = (litres != null && Number.isFinite(price) && price >= 0) ? litres * price : null;
     return { usable, totalKm, privateKm, litres, cost, usableCount: usable.length, workCount: work.length };
   }
-  function finishTravelResult(plan, st, daySessions) {
+  function finishTravelResult(plan, st, daySessions, opts) {
+    opts = opts || {};
     const eff = Number(st.settings && st.settings.fuelLPer100km);
     const price = Number(st.settings && st.settings.fuelPricePerLitre);
     const sum = summariseLegs(plan.legs, eff, price);
@@ -3166,7 +3205,7 @@ const TsTravel = (() => {
       methodSummary: methods.map(m => methodLabel[m] || m).join(' + ') || 'n/a'
     });
     const iso = (daySessions && daySessions.length && daySessions[0].date) || plan.iso;
-    if (iso) rememberDayTravel(iso, daySessions, st, result);
+    if (iso && opts.cache !== false) rememberDayTravel(iso, daySessions, st, result);
     return result;
   }
   // Prefer known job lat/lng; fall back to session clock-on fix.
@@ -3420,7 +3459,8 @@ const TsTravel = (() => {
    * one, else the same legs / depot / commute / fuel maths using cached road km per leg
    * and straight-line km for the rest. Never calls Distance Matrix. Work km exclude
    * private (overridden) legs. */
-  function planDayTravel(daySessions, st) {
+  function planDayTravel(daySessions, st, opts) {
+    opts = opts || {};
     const ds = sortDaySessions(daySessions || []);
     if (!ds.length) return null;
     const hit = getDayTravelCache(ds[0].date, ds, st);
@@ -3431,12 +3471,12 @@ const TsTravel = (() => {
       const r = roadKmCache.get(legKey(l));
       if (r != null) { l.km = r; l.method = 'road'; } else { l.km = haversineKm(l.from, l.to); l.method = 'haversine'; }
     });
-    return finishTravelResult(plan, st, ds);
+    return finishTravelResult(plan, st, ds, opts);
   }
   function estimateDayTravel(daySessions, st) {
     const ds = sortDaySessions(daySessions || []);
     if (!ds.length) return { totalKm: 0, cost: 0, trips: 0, usableCount: 0, privateKm: 0, legs: [] };
-    const planned = planDayTravel(ds, st);
+    const planned = planDayTravel(ds, st, { cache: false });
     if (!planned) return { totalKm: 0, cost: 0, trips: 0, usableCount: 0, privateKm: 0, legs: [] };
     return {
       totalKm: planned.totalKm || 0,
@@ -3910,9 +3950,9 @@ window.TsLocPicker = TsLocPicker;
     };
     nEl.addEventListener('input', on); uEl.addEventListener('change', on);
     const xo = TsExport.getExportOpts();
-    ['travelTime', 'travelCost', 'tripCount'].forEach(k => {
+    ['travelTime', 'travelCost', 'tripCount', 'jobSite', 'dayTotals', 'notes'].forEach(k => {
       const cb = $('xo-' + k); if (!cb) return;
-      cb.checked = xo[k];
+      cb.checked = !!xo[k];
       cb.addEventListener('change', () => { TsExport.setExportOpts({ [k]: cb.checked }); renderExportPreview(); });
     });
   }

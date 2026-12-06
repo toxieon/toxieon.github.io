@@ -36,8 +36,9 @@ function primeExportTravelCache(app) {
   });
 }
 
-// 0.4.3 — weekly copy adds per-leg km/cost (from cached History travel) + weekly travel total.
-const GOLDEN_PREVIEW = "TIMESHEET — Brandon Neill\nWeek: Mon 5 Oct – Sun 11 Oct 2026\nEmployer: Neill Data & Security\n────────────────────────────\n\nTHU 8 OCT\n  10:30–15:30  ·  Frankston  ·  5 hrs\n  14:30–15:30  ·  Wheelers Hill  ·  1 hr\n  15:30–15:30  ·  Mornington  ·  0 hrs\n  15:00–15:30  ·  School pickup (School Day)  ·  0.5 hrs\n  Travel\n    Frankston → Wheelers Hill  ·  27.6 km  ·  $4.46\n    Wheelers Hill → Mornington  ·  37.6 km  ·  $6.07\n  Day travel total: 65.2 km  ·  $10.53\n  Day total: 6.5 hrs\n\n────────────────────────────\nWEEKLY SUMMARY — HOURS BY SITE\n\n  Frankston — 5 hrs\n  Wheelers Hill — 1 hr\n  School pickup (School Day) — 0.5 hrs\n  Mornington — 0 hrs\n────────────────────────────\nWEEKLY TRAVEL COST\n\n  65.2 km  ·  $10.53\n────────────────────────────\nTOTAL: 6.5 hrs  ·  1 day";
+// 0.8.3 — default export text is work hours only (no travel until toggled on).
+const GOLDEN_PREVIEW = "TIMESHEET — Brandon Neill\nWeek: Mon 5 Oct – Sun 11 Oct 2026\nEmployer: Neill Data & Security\n────────────────────────────\n\nTHU 8 OCT\n  10:30–15:30  ·  Frankston  ·  5 hrs\n  14:30–15:30  ·  Wheelers Hill  ·  1 hr\n  15:30–15:30  ·  Mornington  ·  0 hrs\n  15:00–15:30  ·  School pickup (School Day)  ·  0.5 hrs\n  Day total: 6.5 hrs\n\n────────────────────────────\nWEEKLY SUMMARY — HOURS BY SITE\n\n  Frankston — 5 hrs\n  Wheelers Hill — 1 hr\n  School pickup (School Day) — 0.5 hrs\n  Mornington — 0 hrs\n────────────────────────────\nTOTAL: 6.5 hrs  ·  1 day";
+const GOLDEN_TRAVEL_COST = "TIMESHEET — Brandon Neill\nWeek: Mon 5 Oct – Sun 11 Oct 2026\nEmployer: Neill Data & Security\n────────────────────────────\n\nTHU 8 OCT\n  10:30–15:30  ·  Frankston  ·  5 hrs\n  14:30–15:30  ·  Wheelers Hill  ·  1 hr\n  15:30–15:30  ·  Mornington  ·  0 hrs\n  15:00–15:30  ·  School pickup (School Day)  ·  0.5 hrs\n  Travel\n    Frankston → Wheelers Hill  ·  27.6 km  ·  $4.46\n    Wheelers Hill → Mornington  ·  37.6 km  ·  $6.07\n  Day travel total: 65.2 km  ·  $10.53\n  Extras: travel cost $10.53\n  Day total: 6.5 hrs\n\n────────────────────────────\nWEEKLY SUMMARY — HOURS BY SITE\n\n  Frankston — 5 hrs\n  Wheelers Hill — 1 hr\n  School pickup (School Day) — 0.5 hrs\n  Mornington — 0 hrs\n────────────────────────────\nWEEKLY TRAVEL COST\n\n  65.2 km  ·  $10.53\n────────────────────────────\nWEEKLY EXTRAS\n\n  Travel cost: $10.53\n────────────────────────────\nTOTAL: 6.5 hrs  ·  1 day";
 
 const WK = new Date(2026, 9, 8, 12);
 
@@ -76,13 +77,27 @@ test("travelAverage falls back to straight-line km without a cache", () => {
   assert.ok(Math.abs(r.total - est.totalKm * 0.085 * 1.9) < 1e-9);
 });
 
-test("export extras: defaults are all off and the text is byte-identical", () => {
+test("export extras: travel toggles default off; cached travel hidden until enabled", () => {
   const app = loadApp(seed());
   primeExportTravelCache(app);
-  assert.deepEqual({ ...app.TsExport.getExportOpts() }, { travelTime: false, travelCost: false, tripCount: false });
+  assert.deepEqual({ ...app.TsExport.getExportOpts() }, {
+    travelTime: false, travelCost: false, tripCount: false, jobSite: true, dayTotals: true, notes: false,
+  });
   assert.equal(app.TsExport.formatWeekPreview(WK), GOLDEN_PREVIEW);
-  app.TsExport.setExportOpts({ travelTime: true }); app.TsExport.setExportOpts({ travelTime: false });
-  assert.equal(app.TsExport.formatWeekPreview(WK), GOLDEN_PREVIEW, "toggled back off restores the golden");
+  app.TsExport.setExportOpts({ travelCost: true });
+  assert.equal(app.TsExport.formatWeekPreview(WK), GOLDEN_TRAVEL_COST);
+  app.TsExport.setExportOpts({ travelCost: false });
+  assert.equal(app.TsExport.formatWeekPreview(WK), GOLDEN_PREVIEW);
+});
+
+test("export extras: all three travel toggles on matches prior travel+cost export", () => {
+  const app = loadApp(seed());
+  primeExportTravelCache(app);
+  app.TsExport.setExportOpts({ travelTime: true, travelCost: true, tripCount: true });
+  const out = app.TsExport.formatWeekPreview(WK);
+  assert.match(out, /Frankston → Wheelers Hill  ·  27\.6 km/);
+  assert.match(out, /Extras: travel time 0h 00m  ·  travel cost \$10\.53  ·  trips 2/);
+  assert.match(out, /WEEKLY EXTRAS\n\n  Travel time: 0h 00m\n  Travel cost: \$10\.53\n  Trips: 2/);
 });
 
 const withOpt = (o) => { const app = loadApp(seed()); primeExportTravelCache(app); app.TsExport.setExportOpts(o); return { app, out: app.TsExport.formatWeekPreview(WK) }; };

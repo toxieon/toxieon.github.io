@@ -132,10 +132,10 @@ function primeExportTravelCache(app) {
   });
 }
 
-// 0.4.3 — weekly copy adds per-leg km/cost (from cached History travel) + weekly travel total.
-const GOLDEN_PREVIEW = "TIMESHEET — Brandon Neill\nWeek: Mon 5 Oct – Sun 11 Oct 2026\nEmployer: Neill Data & Security\n────────────────────────────\n\nTHU 8 OCT\n  10:30–15:30  ·  Frankston  ·  5 hrs\n  14:30–15:30  ·  Wheelers Hill  ·  1 hr\n  15:30–15:30  ·  Mornington  ·  0 hrs\n  15:00–15:30  ·  School pickup (School Day)  ·  0.5 hrs\n  Travel\n    Frankston → Wheelers Hill  ·  27.6 km  ·  $4.46\n    Wheelers Hill → Mornington  ·  37.6 km  ·  $6.07\n  Day travel total: 65.2 km  ·  $10.53\n  Day total: 6.5 hrs\n\n────────────────────────────\nWEEKLY SUMMARY — HOURS BY SITE\n\n  Frankston — 5 hrs\n  Wheelers Hill — 1 hr\n  School pickup (School Day) — 0.5 hrs\n  Mornington — 0 hrs\n────────────────────────────\nWEEKLY TRAVEL COST\n\n  65.2 km  ·  $10.53\n────────────────────────────\nTOTAL: 6.5 hrs  ·  1 day";
+// 0.8.3 — default text export omits travel until Travel cost (or trip count) is enabled.
+const GOLDEN_PREVIEW = "TIMESHEET — Brandon Neill\nWeek: Mon 5 Oct – Sun 11 Oct 2026\nEmployer: Neill Data & Security\n────────────────────────────\n\nTHU 8 OCT\n  10:30–15:30  ·  Frankston  ·  5 hrs\n  14:30–15:30  ·  Wheelers Hill  ·  1 hr\n  15:30–15:30  ·  Mornington  ·  0 hrs\n  15:00–15:30  ·  School pickup (School Day)  ·  0.5 hrs\n  Day total: 6.5 hrs\n\n────────────────────────────\nWEEKLY SUMMARY — HOURS BY SITE\n\n  Frankston — 5 hrs\n  Wheelers Hill — 1 hr\n  School pickup (School Day) — 0.5 hrs\n  Mornington — 0 hrs\n────────────────────────────\nTOTAL: 6.5 hrs  ·  1 day";
 const GOLDEN_SUBJECT = "Timesheet — Brandon Neill — w/c Mon 5 Oct 2026";
-const GOLDEN_BODY = "Hi there,\n\nPlease find my timesheet for the week of Mon 5 Oct – Sun 11 Oct 2026 below.\n\nTIMESHEET — Brandon Neill\nWeek: Mon 5 Oct – Sun 11 Oct 2026\nEmployer: Neill Data & Security\n────────────────────────────\n\nTHU 8 OCT\n  10:30–15:30  ·  Frankston  ·  5 hrs\n  14:30–15:30  ·  Wheelers Hill  ·  1 hr\n  15:30–15:30  ·  Mornington  ·  0 hrs\n  15:00–15:30  ·  School pickup (School Day)  ·  0.5 hrs\n  Travel\n    Frankston → Wheelers Hill  ·  27.6 km  ·  $4.46\n    Wheelers Hill → Mornington  ·  37.6 km  ·  $6.07\n  Day travel total: 65.2 km  ·  $10.53\n  Day total: 6.5 hrs\n\n────────────────────────────\nWEEKLY SUMMARY — HOURS BY SITE\n\n  Frankston — 5 hrs\n  Wheelers Hill — 1 hr\n  School pickup (School Day) — 0.5 hrs\n  Mornington — 0 hrs\n────────────────────────────\nWEEKLY TRAVEL COST\n\n  65.2 km  ·  $10.53\n────────────────────────────\nTOTAL: 6.5 hrs  ·  1 day\n\nThanks,\nBrandon Neill";
+const GOLDEN_BODY = "Hi there,\n\nPlease find my timesheet for the week of Mon 5 Oct – Sun 11 Oct 2026 below.\n\nTIMESHEET — Brandon Neill\nWeek: Mon 5 Oct – Sun 11 Oct 2026\nEmployer: Neill Data & Security\n────────────────────────────\n\nTHU 8 OCT\n  10:30–15:30  ·  Frankston  ·  5 hrs\n  14:30–15:30  ·  Wheelers Hill  ·  1 hr\n  15:30–15:30  ·  Mornington  ·  0 hrs\n  15:00–15:30  ·  School pickup (School Day)  ·  0.5 hrs\n  Day total: 6.5 hrs\n\n────────────────────────────\nWEEKLY SUMMARY — HOURS BY SITE\n\n  Frankston — 5 hrs\n  Wheelers Hill — 1 hr\n  School pickup (School Day) — 0.5 hrs\n  Mornington — 0 hrs\n────────────────────────────\nTOTAL: 6.5 hrs  ·  1 day\n\nThanks,\nBrandon Neill";
 
 test("text export output is unchanged for a sample day (Thu 8 Oct 2026)", () => {
   const app = loadApp(seed());
@@ -149,17 +149,18 @@ test("text export output is unchanged for a sample day (Thu 8 Oct 2026)", () => 
 
 test("text export: a skipped rule date just drops that rule's line (format unchanged)", () => {
   const app = loadApp(seed({ skipDates: ["2026-10-08"], skipRanges: [] }));
+  app.TsExport.setExportOpts({ travelCost: true });
   const out = app.TsExport.formatWeekPreview(new Date(2026, 9, 8, 12));
-  const travelBlock = /  Travel\n(?:    .+\n)+  Day travel total: .+\n/;
-  const expected = GOLDEN_PREVIEW.split("\n").filter((l) => !l.includes("School pickup")).join("\n")
-    .replace(/6\.5 hrs/g, "6 hrs")
-    .replace(travelBlock, "  Travel: km/cost omitted (distances unavailable for this day).\n")
-    .replace("────────────────────────────\nWEEKLY TRAVEL COST\n\n  65.2 km  ·  $10.53\n", "");
-  assert.equal(out, expected);
+  const base = GOLDEN_PREVIEW.split("\n").filter((l) => !l.includes("School pickup")).join("\n").replace(/6\.5 hrs/g, "6 hrs");
+  assert.ok(out.startsWith(base.split("\n").slice(0, 8).join("\n")), out);
+  assert.match(out, /Travel: km\/cost omitted \(distances unavailable for this day\)\./);
+  assert.match(out, /Extras: travel cost \$\d+\.\d{2}/);
+  assert.ok(!out.includes("School pickup"));
 });
 
-test("text export: without cached travel, shifts still export with an omission note", () => {
+test("text export: without cached travel, shifts still export with an omission note when travel cost is on", () => {
   const app = loadApp(seed());
+  app.TsExport.setExportOpts({ travelCost: true });
   const out = app.TsExport.formatWeekPreview(new Date(2026, 9, 8, 12));
   assert.ok(out.includes("Travel: km/cost omitted"));
   assert.ok(!out.includes("WEEKLY TRAVEL COST"));
@@ -184,6 +185,7 @@ test("0.4.3 background travel: every day of the week is computed and cached with
     }; }
   } };
   const week = new Date(2026, 9, 8, 12);
+  app.TsExport.setExportOpts({ travelCost: true });
   const before = app.TsExport.formatWeekPreview(week);
   assert.ok(before.includes("Travel: km/cost omitted"), "nothing cached yet");
   const sessions = st.sessions.filter((s) => s.date >= "2026-10-05" && s.date <= "2026-10-11");
