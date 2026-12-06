@@ -1,4 +1,4 @@
-/* Hub v0.9.3 — registry, not crawler (§5.1). See hub/VERSION.
+/* Hub v0.9.4 — registry, not crawler (§5.1). See hub/VERSION.
  * Apps come from apps.json, generated at build time by hub/build-apps.cjs from
  * each top-level folder's index.html (nd:* meta tags); search is nd-match fuzzy;
  * "Recent jobs" lists the last 5 jobs/plans opened in any suite app, read from
@@ -22,7 +22,7 @@ async function loadHub() {
     const payload = await r.json();
     apps = (payload.apps || []).filter((a) => !a.hidden).sort((a, b) => (a.order || 99) - (b.order || 99));
     await injectOwnerGateCodesTile();
-    await injectOwnerBlackBookTile();
+    await injectBlackBookTile();
     await injectMembersModelsTile();
     statusEl.textContent = "Neill Data suite";
   } catch (e) {
@@ -48,8 +48,13 @@ function renderGrid() {
     link.href = app.path;
     link.removeAttribute("target");
     const img = node.querySelector("img");
-    img.src = app.icon;
-    img.onerror = () => { img.hidden = true; node.querySelector(".fallback-icon")?.removeAttribute("hidden"); };
+    if (app.icon) {
+      img.src = app.icon;
+      img.onerror = () => { img.hidden = true; node.querySelector(".fallback-icon")?.removeAttribute("hidden"); };
+    } else {
+      img.hidden = true; // no image yet: show the plain fallback tile
+      node.querySelector(".fallback-icon")?.removeAttribute("hidden");
+    }
     node.querySelector(".app-title").textContent = app.name;
     node.querySelector(".app-path").textContent = app.path.replace(/\//g, "");
     const card = node.querySelector(".app-card");
@@ -70,7 +75,7 @@ function renderRecents() {
     link.className = "recent-chip";
     link.href = r.url || (app ? app.path : "/" + encodeURIComponent(r.app) + "/");
     const img = document.createElement("img");
-    img.src = app ? app.icon : "/favicon.svg";
+    img.src = (app && app.icon) || "/favicon.svg";
     img.alt = ""; img.width = 20; img.height = 20;
     const text = document.createElement("span");
     const strong = document.createElement("strong");
@@ -126,29 +131,21 @@ async function injectOwnerGateCodesTile() {
   } catch (e) { /* path only from backend */ }
 }
 
-/** Private TipBot Black Book: same owner gate as Gate Codes; the path is not in apps.json (the folder has .nd-private). */
-async function injectOwnerBlackBookTile() {
-  if (!window.NDAuth) return;
-  if (!(NDAuth.hasPriorSession && NDAuth.hasPriorSession())) return;
-  try {
-    const cfg = window.NDConfig && NDConfig.forApp("timesheet");
-    if (cfg) NDAuth.init({ clientId: cfg.googleClientId, scopes: cfg.scopes });
-    if (!NDAuth.isSignedIn()) await NDAuth.ensureToken().catch(() => {});
-    const profile = NDAuth.getProfile();
-    if (!profile || String(profile.email).toLowerCase() !== "brandon.j.neill@gmail.com") return;
-    if (apps.some((a) => a.id === "black-book")) return;
-    apps.push({
-      id: "black-book",
-      name: "Black Book",
-      path: "/blackbook/",
-      icon: "/blackbook/favicon.svg",
-      color: "#5b8cff",
-      order: 16,
-      hidden: false,
-      description: "Owner-only horse watchlist with upcoming runs (live TipBot data).",
-    });
-    apps.sort((a, b) => (a.order || 99) - (b.order || 99));
-  } catch (e) { /* owner-only */ }
+/** Black Book tile: shows for everyone, with no image yet (the page itself is gated by Discord sign-in, noindex, and
+ * not in apps.json or the sitemap; the folder has .nd-private). Black Book does not link back to the hub. */
+async function injectBlackBookTile() {
+  if (apps.some((a) => a.id === "black-book")) return;
+  apps.push({
+    id: "black-book",
+    name: "Black Book",
+    path: "/blackbook/",
+    icon: "",
+    color: "#5b8cff",
+    order: 16,
+    hidden: false,
+    description: "Horse watchlist with upcoming runs (Discord sign-in).",
+  });
+  apps.sort((a, b) => (a.order || 99) - (b.order || 99));
 }
 
 /** TipBot model stats: open to horse-server members (TipBot checks membership on Discord sign-in), so the tile
