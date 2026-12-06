@@ -12,7 +12,7 @@ test('committed hub/apps.json matches the generator (run: node hub/build-apps.cj
 
 test('hub keeps its pre-discovery tiles in the same order, plus discovered apps', () => {
   const visible = JSON.parse(gen.build()).apps.filter(a => !a.hidden).map(a => a.id);
-  assert.deepEqual(visible, ['planner', 'upload', 'search', 'quote', 'timesheet', 'swb', 'fitoff', 'assets', 'company', 'ico', 'reelreader', 'inspect', 'chess-lab', 'lab']);
+  assert.deepEqual(visible, ['planner', 'upload', 'search', 'quote', 'timesheet', 'swb', 'fitoff', 'assets', 'company', 'ico', 'reelreader', 'inspect', 'chess-lab', 'lab', 'pe']);
   const ico = JSON.parse(gen.build()).apps.find(a => a.id === 'ico');
   assert.equal(ico.name, 'ICO Generator');
   assert.equal(ico.version, fs.readFileSync(path.join(__dirname, '../ico/VERSION'), 'utf8').trim());
