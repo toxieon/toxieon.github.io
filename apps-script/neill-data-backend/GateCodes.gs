@@ -2,12 +2,12 @@
  * Private spreadsheet tabs: gate_codes, gate_editors (see gcSetup_ in Admin). */
 
 const GC_RADIUS_M = 150;
-const GC_OWNER_EMAIL = 'brandon.j.neill@gmail.com';
 const GC_VIEW_TTL_MS = 7 * 24 * 3600 * 1000;
 const PROP_GC_PIN_HASH = 'GC_PIN_HASH';
 const PROP_GC_PIN_ENABLED = 'GC_PIN_ENABLED';
 const PROP_GC_APP_SLUG = 'GC_APP_SLUG';
 const PROP_GC_CLIENT_ID = 'GC_CLIENT_ID';
+const PROP_GC_OWNER_EMAIL = 'OWNER_EMAIL';
 // Suite GIS OAuth client (public value; same as shared/nd-config.js). Override with GC_CLIENT_ID.
 const GC_DEFAULT_CLIENT_ID = '418369916603-u3pqd7ngq7nuvd032dagjc5apq8ogg2e.apps.googleusercontent.com';
 const GC_ISSUERS = { 'accounts.google.com': true, 'https://accounts.google.com': true };
@@ -29,6 +29,16 @@ const GC_ACTIONS = {
 
 function isGcAction_(action) { return !!GC_ACTIONS[action]; }
 function routeGc_(body) { return GC_ACTIONS[String(body.action || '')](body); }
+
+/** Gate Codes owner (Script Property OWNER_EMAIL). Missing → deny owner access. */
+function gcOwnerEmail_() {
+  const email = String(PropertiesService.getScriptProperties().getProperty(PROP_GC_OWNER_EMAIL) || '').trim().toLowerCase();
+  if (!email) {
+    console.warn('Gate Codes: Script Property OWNER_EMAIL is not set; owner-only access is denied.');
+    return '';
+  }
+  return email;
+}
 
 /* ── pure helpers (Node-tested) ───────────────────────────────────── */
 
@@ -123,13 +133,15 @@ function gcFindSiteRowIndex_(sh, siteId) {
 }
 
 function gcSeedEditors_() {
+  const ownerEmail = gcOwnerEmail_();
+  if (!ownerEmail) return;
   const sh = gcEditorsSheet_();
   const values = sh.getDataRange().getValues();
   let hasOwner = false;
   for (let i = 1; i < values.length; i++) {
-    if (String(values[i][0]).toLowerCase() === GC_OWNER_EMAIL) hasOwner = true;
+    if (String(values[i][0]).toLowerCase() === ownerEmail) hasOwner = true;
   }
-  if (!hasOwner) sh.appendRow([GC_OWNER_EMAIL, 'owner', new Date(), 'setup']);
+  if (!hasOwner) sh.appendRow([ownerEmail, 'owner', new Date(), 'setup']);
 }
 
 function gcSetup_() {
@@ -251,7 +263,8 @@ function gcAuthProfile_(body) {
 }
 function gcIsEditorEmail_(email) {
   email = String(email || '').toLowerCase();
-  if (email === GC_OWNER_EMAIL) return true;
+  const ownerEmail = gcOwnerEmail_();
+  if (ownerEmail && email === ownerEmail) return true;
   const sh = gcEditorsSheet_();
   const values = sh.getDataRange().getValues();
   for (let i = 1; i < values.length; i++) {
@@ -269,7 +282,8 @@ function gcAuthEditor_(body) {
 }
 function gcAuthOwner_(body) {
   const profile = gcAuthProfile_(body);
-  if (!profile || profile.email !== GC_OWNER_EMAIL) return null;
+  const ownerEmail = gcOwnerEmail_();
+  if (!ownerEmail || !profile || profile.email !== ownerEmail) return null;
   return profile;
 }
 
@@ -381,7 +395,8 @@ function gcUpsert_(body) {
 function gcEditorsList_(body) {
   const editor = gcAuthEditor_(body);
   if (!editor) return { ok: false, error: 'forbidden' };
-  if (editor.email !== GC_OWNER_EMAIL) return { ok: true, isEditor: true, isOwner: false };
+  const ownerEmail = gcOwnerEmail_();
+  if (!ownerEmail || editor.email !== ownerEmail) return { ok: true, isEditor: true, isOwner: false };
   const sh = gcEditorsSheet_();
   const values = sh.getDataRange().getValues();
   const editors = [];
@@ -390,7 +405,7 @@ function gcEditorsList_(body) {
     if (!em) continue;
     editors.push({ email: em, role: String(values[i][1] || 'editor') });
   }
-  return { ok: true, isEditor: true, isOwner: true, owner: GC_OWNER_EMAIL, editors: editors };
+  return { ok: true, isEditor: true, isOwner: true, owner: ownerEmail, editors: editors };
 }
 
 function gcEditorsAdd_(body) {
@@ -398,7 +413,8 @@ function gcEditorsAdd_(body) {
   if (!owner) return { ok: false, error: 'forbidden' };
   const email = String(body.email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'invalid email' };
-  if (email === GC_OWNER_EMAIL) return { ok: false, error: 'owner is fixed' };
+  const ownerEmail = gcOwnerEmail_();
+  if (ownerEmail && email === ownerEmail) return { ok: false, error: 'owner is fixed' };
   const sh = gcEditorsSheet_();
   const values = sh.getDataRange().getValues();
   for (let i = 1; i < values.length; i++) {

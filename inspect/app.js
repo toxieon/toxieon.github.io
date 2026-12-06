@@ -1,5 +1,5 @@
 /* Neill Inspect — on-device smoke alarm and switchboard report. No login. */
-const APP_VERSION = "0.3.1";
+const APP_VERSION = "0.3.2";
 (function () {
   "use strict";
   const L = window.NILogic;
@@ -10,7 +10,7 @@ const APP_VERSION = "0.3.1";
   const BN_PREPARER = "Neill Data";
   const DB_NAME = "nd-inspect";
   const STORE = "reports";
-  const MAPS_KEY = "AIzaSyDlf9uWhJl1yXwDq8GU8V4p9DDoC1zNn0w";
+  const MAPS_KEY = (window.ND && ND.config && ND.config.keys && ND.config.keys.mapsKey) || "";
 
   let state = null;
   let alarmOpen = 0;
