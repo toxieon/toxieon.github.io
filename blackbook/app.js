@@ -10,7 +10,7 @@
  */
 (function (root) {
   "use strict";
-  var APP_VERSION = "0.2.1";
+  var APP_VERSION = "0.2.3";
   var F = root.BBFormat, D = root.BBDates, A = root.BBApi, DEMO = root.BBDemo;
   var esc = F.esc, fmtPrice = F.fmtPrice, ordinal = F.ordinal, initials = F.initials, resultText = F.resultText, resultClass = F.resultClass;
   var isComingSoon = F.isComingSoon, prioOf = F.prioOf, priceInput = F.priceInput, highlight = F.highlight;
@@ -148,18 +148,17 @@
       ["#/upcoming", "clock", "Upcoming runs", "upcoming"],
       ["#/archived", "archive", "Archived", "archived"]
     ];
-    var side = '<aside class="bb-side"><a class="bb-logo" href="/hub/"><i>//</i><span><b>Black Book</b><small>Neill Data</small></span></a><nav class="bb-nav" aria-label="Black Book">' +
-      '<a href="/hub/" class="hub-link">' + svg("back") + "<span>Back to Hub</span></a><hr>" +
+    var side = '<aside class="bb-side"><a class="bb-logo" href="#/"><i>//</i><span><b>Black Book</b><small>Neill Data</small></span></a><nav class="bb-nav" aria-label="Black Book">' +
       nav.map(function (n) {
         return '<a href="' + n[0] + '"' + (n[3] === active ? ' aria-current="page"' : "") + ' title="' + n[2] + '">' + svg(n[1]) + "<span>" + n[2] + "</span>" +
           (n[3] === "upcoming" ? '<span class="owner">' + ownerChip() + "</span>" : "") + "</a>";
       }).join("") +
       '<hr><a href="#/" data-act="signout" title="Sign out">' + svg("x") + "<span>Sign out</span></a></nav>" +
       '<div class="bb-side-foot">' + DISCLAIMER + "<br>" + HELPLINE + "</div></aside>";
-    var mtop = '<header class="bb-mtop"><a class="iconbtn hub-link" href="/hub/" aria-label="Back to Hub">' + svg("back") + "</a><h2>" + esc(title) + "</h2>" +
+    var mtop = '<header class="bb-mtop"><span class="iconbtn" aria-hidden="true" style="visibility:hidden"></span><h2>" + esc(title) + "</h2>" +
       '<a class="iconbtn" href="#/add" aria-label="Add horse">' + svg("plus") + "</a></header>";
     var tabs = [
-      ["/hub/", "back", "Hub", ""], ["#/", "book", "Black Book", "list"],
+      ["#/", "book", "Black Book", "list"],
       ["#/upcoming", "clock", "Runs", "upcoming"], ["#/", "x", "Sign out", "out"]
     ];
     var tabbar = '<nav class="bb-tabs" aria-label="Sections">' + tabs.map(function (t) {
@@ -170,7 +169,7 @@
     return '<div class="bb-shell">' + side + '<div class="bb-col">' + mtop + '<main class="bb-main"><div class="bb-wrap">' + top +
       (S.error ? '<div class="banner" role="status">' + esc(S.error) + "</div>" : "") + body + legal() + "</div></main></div></div>" + tabbar;
   }
-  function bare(body) { return '<main class="bb-main"><div class="bb-wrap" style="max-width:560px;padding-top:12vh">' + body + '<p style="margin-top:18px"><a class="btn hub-link" href="/hub/">Back to Hub</a></p></div></main>'; }
+  function bare(body) { return '<main class="bb-main"><div class="bb-wrap" style="max-width:560px;padding-top:12vh">' + body + "</div></main>"; }
   function gateHtml() {
     var href = esc(A.loginUrl(location.origin));
     var msg = S.gateMsg ? '<p class="muted small" role="alert" id="bb-gate-msg">' + esc(S.gateMsg) + "</p>" : "";

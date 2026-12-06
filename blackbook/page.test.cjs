@@ -59,12 +59,12 @@ test("storage: only the owner token keys, in localStorage; no betting data is pe
   assert.doesNotMatch(read("app.js"), /localStorage\.setItem|root\.localStorage\.setItem/);
 });
 
-test("gate: signed out renders Sign in with Discord and a Back to Hub link, never the shell; 404 says not the owner", () => {
+test("gate: signed out renders Sign in with Discord, never the shell and never a link to the hub; 404 says not the owner", () => {
   const app = read("app.js");
   assert.match(app, /if \(S\.auth === "signin"\) \{\s*app\.innerHTML = bare\(gateHtml\(\)\);/);
   assert.match(app, /Not the owner/);
   assert.match(app, /if \(S\.auth === "signin" \|\| S\.auth === "denied"\) \{ render\(\); return; \}/);
-  assert.match(app, /href="\/hub\/">Back to Hub/);
+  assert.doesNotMatch(app, /\/hub\//);
   assert.match(app, /A\.clearToken\(root\.localStorage\)/);
   assert.match(app, /A\.loginUrl\(location\.origin\)/);
   assert.match(app, /Sign in with Discord/);
@@ -103,9 +103,9 @@ test("the routes the page calls (one file lists them all)", () => {
   assert.doesNotMatch(read("app.js"), /"\/api\//);
 });
 
-test("phone layout: 4-tab bottom bar with safe area, wrapping names, 44px targets, tablet rail, system fonts", () => {
+test("phone layout: 3-tab bottom bar with safe area, wrapping names, 44px targets, tablet rail, system fonts", () => {
   const css = read("styles.css");
-  assert.match(css, /\.bb-tabs\{display:grid;grid-template-columns:repeat\(4,1fr\)[^}]*env\(safe-area-inset-bottom\)/);
+  assert.match(css, /\.bb-tabs\{display:grid;grid-template-columns:repeat\(3,1fr\)[^}]*env\(safe-area-inset-bottom\)/);
   assert.match(css, /\.hname\{[^}]*overflow-wrap:anywhere/);
   assert.match(css, /\.bb-tabs a\{[^}]*min-height:54px/);
   assert.match(css, /@media \(max-width:700px\)/);
