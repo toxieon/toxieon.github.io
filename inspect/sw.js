@@ -8,7 +8,7 @@ const SHELL_ASSETS = [
   './pdf.js?v=0.3.2',
   './import.js?v=0.3.2',
   '../assets/here.js',
-  '../shared/nd-config.js',
+  '../shared/nd-config.js?v=0.3.2',
   './manifest.json',
   './favicon.svg',
   '../shared/vendor/jspdf/jspdf.umd.min.js',
