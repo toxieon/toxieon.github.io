@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-11-19",
-  "count": 246,
+  "generatedAt": "2026-12-06",
+  "count": 247,
   "categories": [
     {
       "id": "1234567890/favicon.svg",
@@ -1908,6 +1908,15 @@
       "preview": "/inspect/favicon.svg",
       "source": "inspect",
       "category": "inspect",
+      "subcategory": "Favicon"
+    },
+    {
+      "id": "lab/favicon.svg",
+      "name": "Favicon",
+      "href": "/lab/favicon.svg",
+      "preview": "/lab/favicon.svg",
+      "source": "lab",
+      "category": "lab",
       "subcategory": "Favicon"
     },
     {

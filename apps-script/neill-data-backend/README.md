@@ -38,6 +38,12 @@ Script Properties (created by `setup()`, never in the repo): `ND_PEPPER`,
 `PRICE_SHEET_ID`, `PRIVATE_SHEET_ID`, optional `REQUIRE_USERNAME`.
 **Never delete `ND_PEPPER`** — every stored code depends on it.
 
+Gate Codes (`GateCodes.gs`) also requires **`OWNER_EMAIL`** in Script Properties
+(the Google account that may manage editors, PIN, and the owner app link). Set it
+in the Apps Script editor (Project settings → Script properties) **before** you
+redeploy after pulling Gate Codes changes; if it is missing, owner-only actions
+fail closed (editors still work).
+
 ## Deploy (Brandon, signed in as brandon.j.neill@gmail.com)
 
 1. https://script.google.com → **New project** → name it **Neill Data Backend**.

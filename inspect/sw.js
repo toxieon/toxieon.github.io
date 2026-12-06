@@ -1,17 +1,18 @@
 /* Offline shell for Neill Inspect. */
-const CACHE_VERSION = 'inspect-0.3.1';
+const CACHE_VERSION = 'inspect-0.3.2';
 const SHELL_ASSETS = [
   './',
   './index.html',
-  './app.js?v=0.3.1',
-  './logic.js?v=0.3.1',
-  './pdf.js?v=0.3.1',
-  './import.js?v=0.3.1',
+  './app.js?v=0.3.2',
+  './logic.js?v=0.3.2',
+  './pdf.js?v=0.3.2',
+  './import.js?v=0.3.2',
   '../assets/here.js',
+  '../shared/nd-config.js',
   './manifest.json',
   './favicon.svg',
   '../shared/vendor/jspdf/jspdf.umd.min.js',
-  '../shared/nd-pdf.js?v=0.3.1',
+  '../shared/nd-pdf.js?v=0.3.2',
   '../shared/vendor/pdfjs/pdf.min.mjs',
   '../shared/vendor/pdfjs/pdf.worker.min.mjs',
   '../shared/nd-pwa.js'

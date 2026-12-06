@@ -115,7 +115,7 @@ test('editor (non-owner) cannot manage editors, see the editor list, or get the 
 
 test('owner link works only for the verified owner', () => {
   const tok = { azp: CID, aud: CID, exp: String(now() + 600), email: 'brandon.j.neill@gmail.com', email_verified: 'true' };
-  const { c } = secCtx({ tokeninfo: () => okResp(tok), props: { GC_APP_SLUG: 'g-secret-slug-123' } });
+  const { c } = secCtx({ tokeninfo: () => okResp(tok), props: { GC_APP_SLUG: 'g-secret-slug-123', OWNER_EMAIL: 'brandon.j.neill@gmail.com' } });
   const r = c.gcOwnerAppLink_({ accessToken: 't' });
   assert.equal(r.ok, true); assert.equal(r.app.path, '/g-secret-slug-123/');
 });

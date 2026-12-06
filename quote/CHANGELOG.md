@@ -1,3 +1,5 @@
+## 0.3.3 · 2026-12-06 · nd-config-maps-key · Maps API key fallback comes from `shared/nd-config.js` (`keys.mapsKey`) instead of a hard-coded constant in this page. Service worker quote-0.3.3.
+
 ## 0.3.2 · 2026-11-30 · prefill-hash-clear · Clear the `#prefill=` hash with `window.history.replaceState` so Quote's `history` array cannot shadow it. Service worker quote-0.3.2
 ## 0.3.1 · 2026-11-30 · receiver-prefill · `#prefill=<job.json v1>` in the URL hash (base64url or encodeURIComponent JSON) starts a new quote with client, scope, due date and work-order ref filled in after unlock; tenant is ignored; hash cleared one-shot. Service worker quote-0.3.1
 ## 0.2.2 · 2026-10-27 · csp · Content-Security-Policy <meta> added to the page (script-src limited to this site plus the Google hosts it loads; inline scripts allowed by hash; object-src none, base-uri and form-action self). Service worker quote-0.2.2.
