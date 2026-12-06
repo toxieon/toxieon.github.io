@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>ND • Sparky Calc</title>
+<link rel="icon" href="/pe/favicon.svg" type="image/svg+xml">
+<meta name="nd:app" content="Sparky Calc">
+<meta name="nd:icon" content="/pe/favicon.svg">
+<meta name="nd:color" content="#ffc531">
+<meta name="nd:description" content="Offline electrical calculators: EV charging, motors, power factor, transformers and more">
+<style>
+:root{--bg:#11151b;--card:#1b222c;--card2:#232c39;--line:#2f3a4a;--text:#f1f4f8;--mute:#9aa7b8;--accent:#ffc531;--ink:#1a1400;--good:#3ddc84;--warn:#ff8a4c}
+body.sun{--bg:#fff;--card:#f2f2f2;--card2:#e4e4e4;--line:#111;--text:#000;--mute:#333;--accent:#ffb300;--ink:#000;--good:#006b2d;--warn:#b34100}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:14px 14px 40px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+header h1{flex:1;font-size:20px;margin:0}
+header h1 small{display:block;font-size:13px;font-weight:500;color:var(--mute)}
+.hbtn{min-height:48px;min-width:48px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--text);font-size:15px;font-weight:700}
+.cat{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:18px 2px 8px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{min-height:84px;text-align:left;padding:12px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--text);font-size:16px;font-weight:700;position:relative;display:flex;flex-direction:column;justify-content:space-between}
+.tile .ic{font-size:22px}
+.tile.soon{opacity:.55;border-style:dashed}
+.tile .tag{position:absolute;top:8px;right:8px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:9px;background:var(--card2);color:var(--mute)}
+.count{color:var(--mute);font-size:14px;margin:0 2px 4px}
+section{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+section h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 6px}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.fld{grid-column:span 2}.fld.half{grid-column:span 1}.fld.hide{display:none}
+.fld label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input[type=number],select{width:100%;min-height:58px;font-size:22px;font-weight:700;padding:0 12px;border-radius:14px;border:2px solid var(--line);background:var(--card2);color:var(--text)}
+select{font-size:18px}
+input:focus,select:focus{outline:3px solid var(--accent);border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{min-height:52px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:var(--card2);color:var(--text);font-size:16px;font-weight:600}
+.chip small{display:block;font-size:12px;font-weight:500;opacity:.8}
+.chip.on{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+.result{border-color:var(--accent)}
+.big{font-size:50px;font-weight:800;line-height:1.05;letter-spacing:-.02em}
+.big span{font-size:22px;font-weight:600;color:var(--mute);margin:0 8px 0 3px}
+.sub{color:var(--mute);margin-top:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stat{background:var(--card2);border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:19px}.stat span{font-size:13px;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.err{color:var(--warn);font-weight:700}
+.share{width:100%;min-height:60px;margin-top:14px;border-radius:16px;border:0;background:var(--accent);color:var(--ink);font-size:18px;font-weight:800}
+.bar{height:14px;border-radius:7px;background:var(--card2);overflow:hidden;margin-top:12px;position:relative}
+.bar i{position:absolute;top:0;bottom:0;background:var(--good)}.bar u{position:absolute;top:0;bottom:0;background:var(--mute);opacity:.5}
+.bands{display:flex;gap:6px;margin-top:12px;height:34px}.bands i{flex:1;border-radius:6px;border:2px solid var(--line)}
+.stub{text-align:center;padding:28px 10px}.stub .ic{font-size:44px}.stub p{color:var(--mute)}
+footer{font-size:12px;color:var(--mute);text-align:center;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <button class="hbtn" id="back" style="display:none" aria-label="Back">&larr;</button>
+    <h1 id="title">Sparky Calc<small>Works offline. Guidance only.</small></h1>
+    <button class="hbtn" id="sunBtn">Sun</button>
+  </header>
+  <main id="main"></main>
+  <footer>Calculation companion for licensed electricians. Not a substitute for AS/NZS 3000, AS/NZS 3008 or manufacturer data. Always verify.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ---------- helpers ---------- */
+function f(x,d){ if(!isFinite(x)) return "-"; var s=x.toFixed(d===undefined?2:d); if(s.indexOf(".")>-1) s=s.replace(/0+$/,"").replace(/\.$/,""); return s; }
+function hm(h){ var m=Math.round(h*60), hh=Math.floor(m/60), mm=m%60; return (hh>0?hh+"<span>h</span>":"")+mm+"<span>min</span>"; }
+function hmText(h){ var m=Math.round(h*60), hh=Math.floor(m/60), mm=m%60; return (hh>0?hh+" h ":"")+mm+" min"; }
+function ohms(x){ if(x>=1e6) return f(x/1e6,3)+" MΩ"; if(x>=1e3) return f(x/1e3,3)+" kΩ"; return f(x,3)+" Ω"; }
+var R3=Math.sqrt(3);
+
+/* ---------- EV data ---------- */
+var CH=[
+ {id:"gpo",n:"10A GPO",s:"2.3 kW",kw:2.3,dc:false},
+ {id:"15a",n:"15A",s:"3.4 kW",kw:3.4,dc:false},
+ {id:"1p32",n:"1-ph 32A",s:"7.4 kW",kw:7.4,dc:false},
+ {id:"3p16",n:"3-ph 16A",s:"11 kW",kw:11,dc:false},
+ {id:"3p32",n:"3-ph 32A",s:"22 kW",kw:22,dc:false},
+ {id:"dc50",n:"DC 50",s:"50 kW",kw:50,dc:true},
+ {id:"dc150",n:"DC 150",s:"150 kW",kw:150,dc:true},
+ {id:"dc350",n:"DC 350",s:"350 kW",kw:350,dc:true},
+ {id:"custom",n:"Custom",s:"",kw:0,dc:false}
+];
+function chOpts(){ return CH.map(function(c){return [c.id,c.n,c.s];}); }
+function chById(id){ for(var i=0;i<CH.length;i++) if(CH[i].id===id) return CH[i]; return CH[2]; }
+
+/* ---------- resistor data ---------- */
+var COL=[["Black","#111"],["Brown","#7b4a1e"],["Red","#d32f2f"],["Orange","#f57c00"],["Yellow","#fbc02d"],["Green","#388e3c"],["Blue","#1976d2"],["Violet","#7b1fa2"],["Grey","#888"],["White","#f5f5f5"]];
+var GOLD=["Gold","#c9a227"], SILVER=["Silver","#b0b0b0"];
+function digitOpts(){ return COL.map(function(c,i){return [String(i),c[0]+" ("+i+")"];}); }
+function multOpts(){ var o=COL.map(function(c,i){return [String(i),c[0]+" (x10^"+i+")"];}); o.push(["-1","Gold (x0.1)"]); o.push(["-2","Silver (x0.01)"]); return o; }
+var TOL=[["1","Brown (1%)"],["2","Red (2%)"],["0.5","Green (0.5%)"],["0.25","Blue (0.25%)"],["0.1","Violet (0.1%)"],["0.05","Grey (0.05%)"],["5","Gold (5%)"],["10","Silver (10%)"]];
+function colHex(i){ i=Number(i); if(i===-1) return GOLD[1]; if(i===-2) return SILVER[1]; return COL[i][1]; }
+function tolHex(t){ var m={"1":1,"2":2,"0.5":5,"0.25":6,"0.1":7,"0.05":8,"5":-1,"10":-2}; return colHex(m[t]); }
+
+/* ---------- AWG ---------- */
+var METRIC=[0.5,0.75,1,1.5,2.5,4,6,10,16,25,35,50,70,95,120,150,185,240,300,400,500,630];
+function awgDia(n){ return 0.127*Math.pow(92,(36-n)/39); }
+function awgArea(n){ var d=awgDia(n); return Math.PI/4*d*d; }
+function awgName(n){ return n>=1? String(n) : (1-n)+"/0"; }
+function nearestMetric(a){ var best=METRIC[0]; METRIC.forEach(function(m){ if(Math.abs(m-a)<Math.abs(best-a)) best=m; }); return best; }
+
+/* ---------- tools ---------- */
+var CATS=["Cables & voltage drop","Protection & earthing","Power & machines","Lighting, solar & EV","Site reference & converters"];
+
+var TOOLS=[
+/* ----- Cables ----- */
+{id:"vdrop",cat:0,ic:"⚡",name:"Voltage drop",
+ fields:[
+  {k:"v",label:"Supply voltage",unit:"V",def:230,min:1,chips:[230,400,415]},
+  {k:"i",label:"Load current",unit:"A",def:20,min:0.01,half:true},
+  {k:"l",label:"Cable length (one way)",unit:"m",def:30,min:0.1,half:true},
+  {k:"mv",label:"Cable mV/A.m (from your AS/NZS 3008 table)",unit:"mV/A.m",def:7.3,min:0.001},
+  {k:"lim",label:"Allowed drop",unit:"%",def:5,min:0.1,max:20,chips:[2,3,5]}
+ ],
+ calc:function(v){
+  var vd=v.mv*v.i*v.l/1000, pct=vd/v.v*100, mx=(v.lim/100)*v.v*1000/(v.i*v.l), ok=pct<=v.lim;
+  return {head:f(vd,2)+"<span>V drop</span>",sub:f(pct,2)+"% of "+f(v.v,0)+" V. "+(ok?"PASS":"FAIL")+" against "+f(v.lim,1)+"% limit.",
+   stats:[[f(pct,2)+"%","Drop"],[f(mx,2)+" mV/A.m","Max mV/A.m that passes"],[f(v.v-vd,1)+" V","Voltage at load"],[ok?"Pass":"Fail","Result"]],
+   notes:["The mV/A.m figure is yours to enter from your copy of AS/NZS 3008 for the cable size, temperature and layout. 7.3 is only a placeholder. Pick a cable with mV/A.m at or below the maximum shown.","Allowed drop is set by you. Check the limit that applies to your installation."],
+   share:["Voltage drop: "+f(vd,2)+" V ("+f(pct,2)+"%) "+(ok?"PASS":"FAIL"),"Cable: "+f(v.mv,3)+" mV/A.m, max allowed "+f(mx,2)+" mV/A.m"]};
+ }},
+{id:"derate",cat:0,ic:"🌡",name:"Cable derating",
+ fields:[
+  {k:"base",label:"Cable base current rating (from your table)",unit:"A",def:50,min:0.1},
+  {k:"amb",label:"Ambient temperature factor",unit:"",def:1,min:0.1,max:1.5,step:0.01,half:true},
+  {k:"grp",label:"Grouping factor",unit:"",def:1,min:0.1,max:1.5,step:0.01,half:true},
+  {k:"ins",label:"Insulation contact factor",unit:"",def:1,min:0.1,max:1.5,step:0.01},
+  {k:"i",label:"Load current",unit:"A",def:32,min:0.01}
+ ],
+ calc:function(v){
+  var fct=v.amb*v.grp*v.ins, der=v.base*fct, ok=der>=v.i, need=v.i/fct;
+  return {head:f(der,1)+"<span>A derated</span>",sub:"Combined factor "+f(fct,3)+". "+(ok?"PASS":"FAIL")+" for "+f(v.i,1)+" A.",
+   stats:[[f(fct,3),"Combined factor"],[f(need,1)+" A","Base rating needed"],[ok?"Pass":"Fail","Result"],[f(der-v.i,1)+" A","Spare capacity"]],
+   notes:["All factors are yours to enter from your copy of AS/NZS 3008. This tool only multiplies them and checks the result."],
+   share:["Derated rating: "+f(der,1)+" A (base "+f(v.base,1)+" A x "+f(fct,3)+")","Load "+f(v.i,1)+" A: "+(ok?"PASS":"FAIL"),"Base rating needed: "+f(need,1)+" A"]};
+ }},
+{id:"conduit",cat:0,ic:"🧵",name:"Conduit fill",
+ fields:[
+  {k:"D",label:"Conduit internal diameter",unit:"mm",def:20,min:1},
+  {k:"d1",label:"Cable A outer diameter",unit:"mm",def:5.5,min:0.1,half:true},
+  {k:"n1",label:"Cable A count",unit:"",def:4,min:0,step:1,half:true},
+  {k:"d2",label:"Cable B outer diameter",unit:"mm",def:0,min:0,half:true},
+  {k:"n2",label:"Cable B count",unit:"",def:0,min:0,step:1,half:true},
+  {k:"lim",label:"Fill limit",unit:"%",def:40,min:1,max:100,chips:[33,40]}
+ ],
+ calc:function(v){
+  var fill=(v.n1*v.d1*v.d1+v.n2*v.d2*v.d2)/(v.D*v.D)*100, ok=fill<=v.lim;
+  var one=v.d1>0? Math.floor(v.lim/100*Math.pow(v.D/v.d1,2)) : 0;
+  return {head:f(fill,1)+"<span>% full</span>",sub:(ok?"PASS":"FAIL")+" against "+f(v.lim,0)+"% limit.",
+   stats:[[f(v.lim-fill,1)+"%","Space left"],[String(one),"Max of cable A alone"]],
+   notes:["Simple area ratio of round cables. Bends, pull length and your local rules may need a lower limit. Set the limit to the one that applies."],
+   share:["Conduit fill: "+f(fill,1)+"% "+(ok?"PASS":"FAIL")+" (limit "+f(v.lim,0)+"%)","Conduit "+f(v.D,1)+" mm, "+v.n1+" x "+f(v.d1,1)+" mm"+(v.n2>0?" + "+v.n2+" x "+f(v.d2,1)+" mm":"")]};
+ }},
+
+/* ----- Protection ----- */
+{id:"maxdemand",cat:1,ic:"📊",name:"Maximum demand",
+ fields:[
+  {k:"l1",label:"Load 1 current",unit:"A",def:32,min:0,half:true},
+  {k:"d1",label:"Load 1 demand",unit:"%",def:100,min:0,max:100,half:true},
+  {k:"l2",label:"Load 2 current",unit:"A",def:0,min:0,half:true},
+  {k:"d2",label:"Load 2 demand",unit:"%",def:100,min:0,max:100,half:true},
+  {k:"l3",label:"Load 3 current",unit:"A",def:0,min:0,half:true},
+  {k:"d3",label:"Load 3 demand",unit:"%",def:100,min:0,max:100,half:true},
+  {k:"l4",label:"Load 4 current",unit:"A",def:0,min:0,half:true},
+  {k:"d4",label:"Load 4 demand",unit:"%",def:100,min:0,max:100,half:true},
+  {k:"l5",label:"Load 5 current",unit:"A",def:0,min:0,half:true},
+  {k:"d5",label:"Load 5 demand",unit:"%",def:100,min:0,max:100,half:true},
+  {k:"l6",label:"Load 6 current",unit:"A",def:0,min:0,half:true},
+  {k:"d6",label:"Load 6 demand",unit:"%",def:100,min:0,max:100,half:true}
+ ],
+ calc:function(v){
+  var tot=0,conn=0; for(var i=1;i<=6;i++){ conn+=v["l"+i]; tot+=v["l"+i]*v["d"+i]/100; }
+  return {head:f(tot,1)+"<span>A demand</span>",sub:"From "+f(conn,1)+" A connected.",
+   stats:[[f(conn,1)+" A","Connected load"],[conn>0?f(tot/conn*100,0)+"%":"-","Overall diversity"]],
+   notes:["Demand percentages are yours to enter for each load group from the AS/NZS 3000 maximum demand rules. This tool only adds them up."],
+   share:["Maximum demand: "+f(tot,1)+" A from "+f(conn,1)+" A connected"]};
+ }},
+{id:"earth",cat:1,ic:"🔌",name:"Earth conductor size",
+ fields:[
+  {k:"i",label:"Earth fault current",unit:"A",def:5000,min:1},
+  {k:"t",label:"Disconnection time",unit:"s",def:0.4,min:0.001,max:5,step:0.01,half:true,chips:[0.1,0.2,0.4,5]},
+  {k:"k",label:"k factor (from your standard)",unit:"",def:143,min:1,half:true}
+ ],
+ calc:function(v){
+  var s=v.i*Math.sqrt(v.t)/v.k, nx=null; for(var j=0;j<METRIC.length;j++){ if(METRIC[j]>=s){nx=METRIC[j];break;} }
+  return {head:f(s,2)+"<span>mm² min</span>",sub:"Adiabatic: S = I x sqrt(t) / k.",
+   stats:[[nx?nx+" mm²":"Over 630 mm²","Next standard size up"]],
+   notes:["k depends on conductor material, insulation and temperatures. Take it from your copy of the standard. 143 is a placeholder. Check minimum earth sizes in the wiring rules too."],
+   share:["Earth conductor min: "+f(s,2)+" mm² (next size "+(nx||"over 630")+" mm²)","I = "+f(v.i,0)+" A, t = "+f(v.t,2)+" s, k = "+f(v.k,0)]};
+ }},
+{id:"zs",cat:1,ic:"🛡",name:"Max earth-fault loop impedance (Zs)",
+ fields:[
+  {k:"curve",label:"Breaker curve",type:"chips",def:"C",opts:[["B","Type B"],["C","Type C"],["D","Type D"]]},
+  {k:"in",label:"Breaker rating",unit:"A",def:20,min:1,chips:[6,10,16,20,25,32,40,50,63]},
+  {k:"mult",label:"Trip multiple (x In)",unit:"",def:10,min:1,half:true},
+  {k:"u0",label:"Voltage to earth",unit:"V",def:230,min:1,half:true},
+  {k:"fac",label:"Allowance factor",unit:"",def:1,min:0.1,max:1,step:0.01}
+ ],
+ onChange:function(k,v){ if(k==="curve") v.mult={B:5,C:10,D:20}[v.curve]; },
+ calc:function(v){
+  var ia=v.mult*v.in, z=v.u0*v.fac/ia;
+  return {head:f(z,3)+"<span>Ω max</span>",sub:"Type "+v.curve+" "+f(v.in,0)+" A trips at "+f(ia,0)+" A.",
+   stats:[[f(ia,0)+" A","Trip current"],[f(z*1000,0)+" mΩ","Max Zs in milliohms"]],
+   notes:["Zs max = voltage x factor / (trip multiple x rating). Defaults use the upper end of each curve's magnetic trip range (B 5x, C 10x, D 20x). Compare with the tables in AS/NZS 3000 and set the factor to suit how you treat conductor heating."],
+   share:["Max Zs: "+f(z,3)+" ohm ("+v.curve+" "+f(v.in,0)+" A, "+f(v.mult,0)+"x, "+f(v.u0,0)+" V x "+f(v.fac,2)+")"]};
+ }},
+{id:"fault",cat:1,ic:"💥",name:"Prospective fault current",
+ fields:[
+  {k:"v",label:"Voltage at fault",unit:"V",def:230,min:1,chips:[230,400,415]},
+  {k:"z",label:"Total impedance to fault point",unit:"mΩ",def:100,min:0.1},
+  {k:"bc",label:"Device breaking capacity",unit:"kA",def:6,min:0.1,chips:[3,4.5,6,10]}
+ ],
+ calc:function(v){
+  var i=v.v/(v.z/1000), ka=i/1000, ok=ka<=v.bc;
+  return {head:f(ka,2)+"<span>kA</span>",sub:(ok?"PASS":"FAIL")+": "+f(v.bc,1)+" kA device "+(ok?"covers":"does NOT cover")+" this fault level.",
+   stats:[[f(i,0)+" A","Fault current"],[f(v.bc-ka,2)+" kA","Margin"],[ok?"Pass":"Fail","Result"]],
+   notes:["Enter total impedance from the source to the fault point (source plus conductors). Use phase voltage for a phase-to-neutral fault. Take impedance from measurements or the network supplier."],
+   share:["Prospective fault current: "+f(ka,2)+" kA at "+f(v.v,0)+" V, "+f(v.z,1)+" mOhm","Device "+f(v.bc,1)+" kA: "+(ok?"PASS":"FAIL")]};
+ }},
+{id:"neutral",cat:1,ic:"⚖️",name:"Three-phase neutral current",
+ fields:[
+  {k:"ia",label:"Phase A current",unit:"A",def:40,min:0,half:true},
+  {k:"ib",label:"Phase B current",unit:"A",def:30,min:0,half:true},
+  {k:"ic",label:"Phase C current",unit:"A",def:20,min:0}
+ ],
+ calc:function(v){
+  var a=v.ia,b=v.ib,c=v.ic;
+  var inn=Math.sqrt(Math.max(0,a*a+b*b+c*c-a*b-b*c-c*a));
+  var mx=Math.max(a,b,c);
+  return {head:f(inn,1)+"<span>A</span>",sub:"Neutral current for the loads entered, balanced-phase-angle (120 degrees) model.",
+   stats:[[f(mx,1)+" A","Highest phase"],[mx>0?f(inn/mx*100,0)+"%":"-","Neutral vs highest phase"]],
+   notes:["Linear loads only. Triplen harmonics from non-linear loads add to the neutral and are not included."],
+   share:["Neutral current: "+f(inn,1)+" A"]};
+ }},
+
+/* ----- Power ----- */
+{id:"transformer",cat:2,ic:"🔋",name:"Transformer currents & ratio",
+ fields:[
+  {k:"kva",label:"Rating",unit:"kVA",def:500,min:0.1},
+  {k:"ph",label:"Phases",type:"chips",def:"3",opts:[["3","3-phase"],["1","1-phase"]]},
+  {k:"vp",label:"Primary voltage (line)",unit:"V",def:11000,min:1,half:true},
+  {k:"vs",label:"Secondary voltage (line)",unit:"V",def:415,min:1,half:true},
+  {k:"z",label:"Impedance",unit:"%",def:4,min:0.1,max:30}
+ ],
+ calc:function(v){
+  var k=v.ph==="3"?R3:1;
+  var ip=v.kva*1000/(k*v.vp), is=v.kva*1000/(k*v.vs), ifault=is/(v.z/100);
+  return {head:f(is,1)+"<span>A secondary</span>",sub:"Full-load current at "+f(v.vs,0)+" V.",
+   stats:[[f(ip,2)+" A","Primary full-load"],[f(v.vp/v.vs,2)+" : 1","Turns ratio"],[f(ifault/1000,2)+" kA","Max secondary fault (infinite source)"],[f(is,1)+" A","Secondary full-load"]],
+   notes:["Fault figure assumes an infinite source and is transformer impedance only. Real fault levels are lower. Use the fault-level tool when built."],
+   share:["Primary FLC: "+f(ip,2)+" A","Secondary FLC: "+f(is,1)+" A","Ratio: "+f(v.vp/v.vs,2)+":1","Secondary fault (infinite source): "+f(ifault/1000,2)+" kA"]};
+ }},
+{id:"motor",cat:2,ic:"⚙️",name:"Motor full-load current",
+ fields:[
+  {k:"kw",label:"Shaft output",unit:"kW",def:7.5,min:0.01,chips:[0.75,1.5,2.2,4,5.5,7.5,11,15,22]},
+  {k:"ph",label:"Phases",type:"chips",def:"3",opts:[["3","3-phase"],["1","1-phase"]]},
+  {k:"v",label:"Voltage",unit:"V",def:415,min:1,chips:[230,240,400,415]},
+  {k:"eff",label:"Efficiency",unit:"%",def:90,min:10,max:100,half:true},
+  {k:"pf",label:"Power factor",unit:"",def:0.85,min:0.1,max:1,step:0.01,half:true}
+ ],
+ calc:function(v){
+  var k=v.ph==="3"?R3:1, pin=v.kw/(v.eff/100);
+  var i=pin*1000/(k*v.v*v.pf), kva=k*v.v*i/1000;
+  return {head:f(i,1)+"<span>A</span>",sub:f(v.kw,2)+" kW motor, "+(v.ph==="3"?"3-phase":"1-phase")+" at "+f(v.v,0)+" V.",
+   stats:[[f(pin,2)+" kW","Electrical input"],[f(kva,2)+" kVA","Apparent power"]],
+   notes:["Calculated, not nameplate. Use the motor nameplate where you have it. Starting current is not included."],
+   share:["Full-load current: "+f(i,1)+" A","Input: "+f(pin,2)+" kW / "+f(kva,2)+" kVA"]};
+ }},
+{id:"pfc",cat:2,ic:"📈",name:"Power factor correction",
+ fields:[
+  {k:"p",label:"Load",unit:"kW",def:100,min:0.01},
+  {k:"pf1",label:"Existing power factor",unit:"",def:0.75,min:0.1,max:1,step:0.01,half:true},
+  {k:"pf2",label:"Target power factor",unit:"",def:0.95,min:0.1,max:1,step:0.01,half:true,chips:[0.9,0.95,0.98,1]},
+  {k:"ph",label:"Phases",type:"chips",def:"3",opts:[["3","3-phase"],["1","1-phase"]]},
+  {k:"v",label:"Voltage",unit:"V",def:415,min:1}
+ ],
+ calc:function(v){
+  if(v.pf2<=v.pf1) return {err:"Target power factor must be higher than the existing one."};
+  var k=v.ph==="3"?R3:1;
+  var kvar=v.p*(Math.tan(Math.acos(v.pf1))-Math.tan(Math.acos(v.pf2)));
+  var s1=v.p/v.pf1, s2=v.p/v.pf2, i1=s1*1000/(k*v.v), i2=s2*1000/(k*v.v);
+  return {head:f(kvar,1)+"<span>kVAr</span>",sub:"Capacitor bank to lift "+f(v.pf1,2)+" to "+f(v.pf2,2)+" on "+f(v.p,1)+" kW.",
+   stats:[[f(s1,1)+" kVA","Before"],[f(s2,1)+" kVA","After"],[f(i1,1)+" A","Current before"],[f(i2,1)+" A","Current after"]],
+   notes:["Round up to the next standard capacitor step. Check harmonics and detuning needs before installing."],
+   share:["Correction needed: "+f(kvar,1)+" kVAr","kVA: "+f(s1,1)+" to "+f(s2,1),"Current: "+f(i1,1)+" A to "+f(i2,1)+" A"]};
+ }},
+{id:"gen",cat:2,ic:"🛢",name:"Generator sizing",
+ fields:[
+  {k:"run",label:"Running load (excluding the motor)",unit:"kW",def:20,min:0,half:true},
+  {k:"rpf",label:"Load power factor",unit:"",def:0.8,min:0.1,max:1,step:0.01,half:true},
+  {k:"mkw",label:"Largest motor (shaft)",unit:"kW",def:11,min:0,half:true},
+  {k:"mult",label:"DOL start multiple",unit:"x FLC",def:6,min:1,half:true,chips:[5,6,7]},
+  {k:"cap",label:"Generator short-term overload ratio",unit:"x",def:2,min:1,max:4,step:0.1}
+ ],
+ calc:function(v){
+  var runKva=v.run/v.rpf, mKva=v.mkw/(0.9*0.85), startKva=mKva*v.mult;
+  var byStart=runKva+startKva/v.cap, byRun=(runKva+mKva)*1.2, need=Math.max(byStart,byRun);
+  return {head:f(need,0)+"<span>kVA</span>",sub:(byStart>=byRun?"Governed by motor start.":"Governed by running load plus 20% margin."),
+   stats:[[f(runKva,1)+" kVA","Other running load"],[f(mKva,1)+" kVA","Motor running (90% eff, 0.85 pf)"],[f(startKva,0)+" kVA","Motor start demand"],[f(byRun,0)+" kVA","Running + 20% margin"]],
+   notes:["Rule-of-thumb model with assumptions you can change. The overload ratio depends on the set and voltage dip you accept. Confirm with the generator supplier."],
+   share:["Generator: "+f(need,0)+" kVA","Running "+f(v.run,1)+" kW, largest motor "+f(v.mkw,1)+" kW, start "+f(v.mult,0)+"x, overload ratio "+f(v.cap,1)]};
+ }},
+
+/* ----- Lighting, solar, EV ----- */
+{id:"lighting",cat:3,ic:"💡",name:"Lighting estimator",
+ fields:[
+  {k:"len",label:"Room length",unit:"m",def:6,min:0.1,half:true},
+  {k:"wid",label:"Room width",unit:"m",def:4,min:0.1,half:true},
+  {k:"lux",label:"Target illuminance",unit:"lux",def:300,min:1,chips:[100,200,300,400,500]},
+  {k:"lm",label:"Lumens per fitting",unit:"lm",def:3000,min:1,half:true},
+  {k:"w",label:"Watts per fitting",unit:"W",def:25,min:0,half:true},
+  {k:"uf",label:"Utilisation factor",unit:"",def:0.6,min:0.1,max:1,step:0.01,half:true},
+  {k:"mf",label:"Maintenance factor",unit:"",def:0.8,min:0.1,max:1,step:0.01,half:true}
+ ],
+ calc:function(v){
+  var a=v.len*v.wid, n=Math.ceil(v.lux*a/(v.lm*v.uf*v.mf)), got=n*v.lm*v.uf*v.mf/a;
+  return {head:n+"<span>fittings</span>",sub:f(a,1)+" m² room at "+f(v.lux,0)+" lux target.",
+   stats:[[f(got,0)+" lux","Achieved"],[f(n*v.w,0)+" W","Total power"],[f(n*v.w/a,1)+" W/m²","Power density"]],
+   notes:["Lumen method estimate. Take utilisation factor from the fitting data and the room index. Take the target lux from the lighting standard for the task."],
+   share:["Lighting: "+n+" fittings for "+f(v.lux,0)+" lux in "+f(a,1)+" m2","Achieved "+f(got,0)+" lux, "+f(n*v.w,0)+" W total"]};
+ }},
+{id:"solar",cat:3,ic:"☀️",name:"Solar string sizing",
+ fields:[
+  {k:"voc",label:"Panel Voc (STC)",unit:"V",def:41,min:1,half:true},
+  {k:"vmp",label:"Panel Vmp (STC)",unit:"V",def:34,min:1,half:true},
+  {k:"coef",label:"Voc temperature coefficient",unit:"%/°C",def:-0.27,min:-1,max:0,step:0.01,half:true},
+  {k:"tmin",label:"Coldest site temperature",unit:"°C",def:0,min:-40,max:30,half:true,chips:[5,0,-5,-10]},
+  {k:"thot",label:"Hot cell temperature",unit:"°C",def:70,min:25,max:100,half:true},
+  {k:"vmax",label:"Inverter max DC voltage",unit:"V",def:600,min:1,half:true,chips:[500,600,1000]},
+  {k:"mppt",label:"Inverter MPPT minimum",unit:"V",def:100,min:1,half:true},
+  {k:"n",label:"Panels per string (your plan)",unit:"",def:12,min:1,step:1,half:true}
+ ],
+ calc:function(v){
+  var vc=v.voc*(1+v.coef/100*(v.tmin-25)), vh=v.vmp*(1+v.coef/100*(v.thot-25));
+  var mx=Math.floor(v.vmax/vc), mn=Math.ceil(v.mppt/vh), n=Math.round(v.n);
+  var okMax=n*vc<=v.vmax, okMin=n*vh>=v.mppt;
+  return {head:mx+"<span>max per string</span>",sub:"Cold Voc per panel "+f(vc,2)+" V. Minimum "+mn+" per string.",
+   stats:[[f(n*vc,0)+" V","Cold string Voc ("+n+" panels)"],[f(n*vh,0)+" V","Hot string Vmp"],[okMax?"OK":"Too high","Against inverter max"],[okMin?"OK":"Too low","Against MPPT minimum"]],
+   notes:["Voc coefficient is also used for hot Vmp as an approximation. Use datasheet values where you can. Check the inverter datasheet and AS/NZS 5033 for the rules that apply."],
+   share:["Solar string: max "+mx+", min "+mn+" panels","Plan "+n+" panels: cold Voc "+f(n*vc,0)+" V ("+(okMax?"OK":"too high")+"), hot Vmp "+f(n*vh,0)+" V ("+(okMin?"OK":"too low")+")"]};
+ }},
+{id:"battery",cat:3,ic:"🔋",name:"Battery runtime",
+ fields:[
+  {k:"ah",label:"Battery capacity",unit:"Ah",def:100,min:0.1,chips:[50,100,200]},
+  {k:"v",label:"Battery voltage",unit:"V",def:12,min:1,chips:[12,24,48]},
+  {k:"load",label:"Load",unit:"W",def:300,min:0.1},
+  {k:"dod",label:"Usable depth of discharge",unit:"%",def:80,min:1,max:100,half:true,chips:[50,80,90]},
+  {k:"eff",label:"Inverter efficiency",unit:"%",def:90,min:10,max:100,half:true}
+ ],
+ calc:function(v){
+  var wh=v.ah*v.v, use=wh*v.dod/100, h=use*(v.eff/100)/v.load;
+  return {head:hm(h),sub:f(h,1)+" hours at "+f(v.load,0)+" W.",
+   stats:[[f(wh,0)+" Wh","Nominal battery energy"],[f(use,0)+" Wh","Usable energy"],[f(v.load/(v.v*v.eff/100),1)+" A","Battery current at load"]],
+   notes:["Simple model. Real runtime drops with high discharge rates, cold, and ageing."],
+   share:["Runtime: "+hmText(h)+" ("+f(h,1)+" h)","Usable: "+f(use,0)+" Wh of "+f(wh,0)+" Wh"]};
+ }},
+{id:"ev",cat:3,ic:"🚗",name:"EV charge time",
+ fields:[
+  {k:"cap",label:"Usable battery",unit:"kWh",def:60,min:1,chips:[40,60,75,82,100]},
+  {k:"from",label:"Start charge",unit:"%",def:20,min:0,max:100,half:true},
+  {k:"to",label:"Target charge",unit:"%",def:80,min:0,max:100,half:true},
+  {k:"ob",label:"Car's max AC charge rate",unit:"kW",def:11,min:1,chips:[7.4,11,22]},
+  {k:"charger",label:"Charger",type:"chips",def:"1p32",opts:chOpts()},
+  {k:"kw",label:"Charger power",unit:"kW",def:7.4,min:0.1},
+  {k:"eff",label:"Efficiency",unit:"%",def:90,min:50,max:100,half:true},
+  {k:"rate",label:"Tariff",unit:"c/kWh",def:30,min:0,half:true}
+ ],
+ onChange:function(k,v){
+  if(k==="charger"&&v.charger!=="custom") v.kw=chById(v.charger).kw;
+  if(k==="kw") v.charger="custom";
+ },
+ calc:function(v){
+  if(v.to<=v.from) return {err:"Target must be higher than the start charge."};
+  var dc=chById(v.charger).dc, eff=v.eff/100;
+  var stored=v.cap*(v.to-v.from)/100, grid=stored/eff, effKw=v.kw, limited=false, taper=false, h;
+  if(!dc&&v.ob<v.kw){effKw=v.ob;limited=true;}
+  if(dc){
+   var low=Math.max(0,Math.min(v.to,80)-v.from)*v.cap/100, high=Math.max(0,v.to-Math.max(v.from,80))*v.cap/100;
+   h=low/(effKw*eff)+high/(effKw*0.4*eff); taper=high>0;
+  } else h=stored/(effKw*eff);
+  var done=new Date(Date.now()+h*3600000), ds=done.toLocaleTimeString("en-AU",{hour:"numeric",minute:"2-digit"});
+  if(done.getDate()!==new Date().getDate()) ds+=" ("+done.toLocaleDateString("en-AU",{weekday:"short"})+")";
+  var cost=grid*v.rate/100, notes=[];
+  if(limited) notes.push("Limited by the car's onboard charger at "+f(effKw,1)+" kW.");
+  if(dc) notes.push("DC estimate: full rate to 80%"+(taper?", then 40% of rated power above 80%":"")+". Real curves vary by car, battery temperature and charger.");
+  return {head:hm(h),sub:f(v.from,0)+"% to "+f(v.to,0)+"% at "+f(effKw,1)+" kW. Done about "+ds+" if started now.",
+   extra:"<div class='bar'><u style='left:0;width:"+v.from+"%'></u><i style='left:"+v.from+"%;width:"+(v.to-v.from)+"%'></i></div>",
+   stats:[[f(stored,1)+" kWh","Added to battery"],[f(grid,1)+" kWh","Drawn from supply"],["$"+f(cost,2),"Energy cost"],[f(stored/h,1)+" kW","Average into battery"]],
+   notes:notes,
+   share:["Time: "+hmText(h),"Energy: "+f(stored,1)+" kWh to battery, "+f(grid,1)+" kWh from supply","Cost: $"+f(cost,2)+" at "+f(v.rate,1)+" c/kWh"].concat(dc?["DC taper estimate applied above 80%"]:[])};
+ }},
+
+/* ----- Reference & converters ----- */
+{id:"resistor",cat:4,ic:"🟤",name:"Resistor colour codes",
+ fields:[
+  {k:"bands",label:"Bands",type:"chips",def:"4",opts:[["4","4-band"],["5","5-band"]]},
+  {k:"c1",label:"Band 1",type:"sel",def:"1",opts:digitOpts(),half:true},
+  {k:"c2",label:"Band 2",type:"sel",def:"0",opts:digitOpts(),half:true},
+  {k:"c3",label:"Band 3 (digit)",type:"sel",def:"0",opts:digitOpts(),show:function(v){return v.bands==="5";}},
+  {k:"m",label:"Multiplier",type:"sel",def:"2",opts:multOpts(),half:true},
+  {k:"t",label:"Tolerance",type:"sel",def:"5",opts:TOL,half:true}
+ ],
+ calc:function(v){
+  var d=v.bands==="5"? Number(v.c1)*100+Number(v.c2)*10+Number(v.c3) : Number(v.c1)*10+Number(v.c2);
+  var val=d*Math.pow(10,Number(v.m)), tol=Number(v.t);
+  var cols=[v.c1,v.c2]; if(v.bands==="5") cols.push(v.c3); cols.push(v.m);
+  var sw="<div class='bands'>"+cols.map(function(c){return "<i style='background:"+colHex(c)+"'></i>";}).join("")+"<i style='background:transparent;border-color:transparent;flex:.4'></i><i style='background:"+tolHex(v.t)+"'></i></div>";
+  return {head:ohms(val),sub:"±"+tol+"%",extra:sw,
+   stats:[[ohms(val*(1-tol/100)),"Minimum"],[ohms(val*(1+tol/100)),"Maximum"]],
+   share:["Value: "+ohms(val)+" ±"+tol+"%","Range: "+ohms(val*(1-tol/100))+" to "+ohms(val*(1+tol/100))]};
+ }},
+{id:"ip",cat:4,ic:"\uD83D\uDCA7",name:"IP ratings decoder",
+ fields:[
+  {k:"a",label:"First digit (solids)",type:"sel",def:"5",opts:[["X", "X - Not rated"], ["0", "0 - No protection"], ["1", "1 - Objects 50 mm and larger (back of hand)"], ["2", "2 - Objects 12.5 mm and larger (fingers)"], ["3", "3 - Objects 2.5 mm and larger (tools, thick wires)"], ["4", "4 - Objects 1 mm and larger (small wires)"], ["5", "5 - Dust protected (limited ingress)"], ["6", "6 - Dust tight"]],half:true},
+  {k:"b",label:"Second digit (water)",type:"sel",def:"4",opts:[["X", "X - Not rated"], ["0", "0 - No protection"], ["1", "1 - Vertically dripping water"], ["2", "2 - Dripping water with enclosure tilted up to 15 degrees"], ["3", "3 - Spraying water up to 60 degrees from vertical"], ["4", "4 - Splashing water from any direction"], ["5", "5 - Water jets (6.3 mm nozzle)"], ["6", "6 - Powerful water jets (12.5 mm nozzle)"], ["7", "7 - Temporary immersion (up to 1 m for 30 min)"], ["8", "8 - Continuous immersion beyond 1 m (as specified by maker)"], ["9", "9 - High pressure, high temperature jets"]],half:true}
+ ],
+ calc:function(v){
+  var A={"X": "Not rated", "0": "No protection", "1": "Objects 50 mm and larger (back of hand)", "2": "Objects 12.5 mm and larger (fingers)", "3": "Objects 2.5 mm and larger (tools, thick wires)", "4": "Objects 1 mm and larger (small wires)", "5": "Dust protected (limited ingress)", "6": "Dust tight"}, B={"X": "Not rated", "0": "No protection", "1": "Vertically dripping water", "2": "Dripping water with enclosure tilted up to 15 degrees", "3": "Spraying water up to 60 degrees from vertical", "4": "Splashing water from any direction", "5": "Water jets (6.3 mm nozzle)", "6": "Powerful water jets (12.5 mm nozzle)", "7": "Temporary immersion (up to 1 m for 30 min)", "8": "Continuous immersion beyond 1 m (as specified by maker)", "9": "High pressure, high temperature jets"};
+  return {head:"IP"+v.a+v.b,sub:"IEC 60529 ingress protection code.",
+   stats:[[A[v.a],"Solids (first digit)"],[B[v.b],"Water (second digit)"]],
+   notes:["Reference summary. A higher second digit is not always a superset of the lower ones: IPX7 and IPX8 do not automatically cover jets (X5, X6), and a rating needs to be tested for each."],
+   share:["IP"+v.a+v.b,"Solids: "+A[v.a],"Water: "+B[v.b]]};
+ }},
+{id:"curves",cat:4,ic:"📉",name:"Breaker curves & RCD types",
+ fields:[
+  {k:"c",label:"Breaker curve",type:"chips",def:"C",opts:[["B","Type B"],["C","Type C"],["D","Type D"]]},
+  {k:"r",label:"RCD type",type:"chips",def:"A",opts:[["AC","AC"],["A","A"],["F","F"],["B","B"]]}
+ ],
+ calc:function(v){
+  var C={B:["3 to 5 x In","Resistive loads, lighting, long cable runs with low fault levels"],C:["5 to 10 x In","General use, small motors, mixed inductive loads"],D:["10 to 20 x In","High inrush loads such as large motors and transformers"]};
+  var R={AC:"Detects sinusoidal AC residual currents only.",A:"AC plus pulsating DC residual currents.",F:"Type A plus mixed-frequency residuals (for example single-phase variable speed drives).",B:"Type F plus smooth DC residual currents (for example three-phase rectifier loads)."};
+  return {head:"Type "+v.c,sub:"Instantaneous (magnetic) trip range "+C[v.c][0]+".",
+   stats:[[C[v.c][0],"Magnetic trip range"],[C[v.c][1],"Typical use"],["Type "+v.r,"RCD"],[R[v.r],"What it detects"]],
+   notes:["General reference from IEC 60898 (breakers) and IEC 61008/61009 (RCDs). Which RCD type is required for a circuit is set by your installation rules and the equipment."],
+   share:["Breaker type "+v.c+": "+C[v.c][0]+" - "+C[v.c][1],"RCD type "+v.r+": "+R[v.r]]};
+ }},
+{id:"awg",cat:4,ic:"🧲",name:"AWG ↔ mm²",
+ fields:[
+  {k:"mode",label:"Convert",type:"chips",def:"awg",opts:[["awg","AWG to mm²"],["mm2","mm² to AWG"]]},
+  {k:"awg",label:"AWG (0 = 1/0, -1 = 2/0, -2 = 3/0, -3 = 4/0)",def:10,min:-3,max:40,step:1,show:function(v){return v.mode==="awg";}},
+  {k:"mm2",label:"Area",unit:"mm²",def:6,min:0.01,max:500,show:function(v){return v.mode==="mm2";}}
+ ],
+ calc:function(v){
+  if(v.mode==="awg"){
+   var n=Math.round(v.awg), a=awgArea(n), d=awgDia(n), m=nearestMetric(a);
+   return {head:f(a,3)+"<span>mm²</span>",sub:"AWG "+awgName(n)+", conductor diameter "+f(d,3)+" mm.",
+    stats:[[m+" mm²","Closest metric size"]],
+    notes:["Area match only. Current rating is not the same between AWG and metric sizes."],
+    share:["AWG "+awgName(n)+" = "+f(a,3)+" mm² ("+f(d,3)+" mm dia)","Closest metric size: "+m+" mm²"]};
+  }
+  var dia=Math.sqrt(4*v.mm2/Math.PI), nf=36-39*Math.log(dia/0.127)/Math.log(92), nr=Math.round(nf);
+  return {head:"AWG "+awgName(nr),sub:"Exact fit: AWG "+f(nf,2)+" (diameter "+f(dia,3)+" mm).",
+   stats:[[f(awgArea(nr),3)+" mm²","Area of AWG "+awgName(nr)]],
+   notes:["Area match only. Current rating is not the same between AWG and metric sizes."],
+   share:[f(v.mm2,3)+" mm² is about AWG "+awgName(nr)+" ("+f(awgArea(nr),3)+" mm²)"]};
+ }},
+{id:"kwhp",cat:4,ic:"🐎",name:"kW ↔ HP",
+ fields:[
+  {k:"dir",label:"Convert",type:"chips",def:"k2h",opts:[["k2h","kW to HP"],["h2k","HP to kW"]]},
+  {k:"hp",label:"HP type",type:"chips",def:"0.7457",opts:[["0.7457","Mechanical (746 W)"],["0.7355","Metric (736 W)"]]},
+  {k:"val",label:"Value",def:7.5,min:0}
+ ],
+ calc:function(v){
+  var c=Number(v.hp), out=v.dir==="k2h"? v.val/c : v.val*c;
+  var line=v.dir==="k2h"? f(v.val,3)+" kW = "+f(out,3)+" HP" : f(v.val,3)+" HP = "+f(out,3)+" kW";
+  return {head:f(out,2)+"<span>"+(v.dir==="k2h"?"HP":"kW")+"</span>",sub:line+" ("+(c===0.7457?"mechanical":"metric")+" HP).",share:[line]};
+ }},
+{id:"cf",cat:4,ic:"🌡",name:"°C ↔ °F",
+ fields:[
+  {k:"dir",label:"Convert",type:"chips",def:"c2f",opts:[["c2f","°C to °F"],["f2c","°F to °C"]]},
+  {k:"val",label:"Value",def:30,min:-460,max:5000}
+ ],
+ calc:function(v){
+  var out=v.dir==="c2f"? v.val*9/5+32 : (v.val-32)*5/9, u=v.dir==="c2f"?"°F":"°C", un=v.dir==="c2f"?"°C":"°F";
+  var line=f(v.val,2)+" "+un+" = "+f(out,2)+" "+u;
+  return {head:f(out,1)+"<span>"+u+"</span>",sub:line,share:[line]};
+ }}
+];
+
+/*UI*/
+var byId={}; TOOLS.forEach(function(t){ byId[t.id]=t; });
+var main=document.getElementById("main"), back=document.getElementById("back"), title=document.getElementById("title");
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+
+function defaults(t){ var v={}; t.fields.forEach(function(fl){ v[fl.k]=fl.def; }); return v; }
+function loadVals(t){ var v=defaults(t); try{ var s=JSON.parse(localStorage.getItem("sparky:"+t.id)||"null"); if(s) Object.keys(v).forEach(function(k){ if(s[k]!==undefined) v[k]=s[k]; }); }catch(e){} return v; }
+function saveVals(t,v){ try{ localStorage.setItem("sparky:"+t.id,JSON.stringify(v)); }catch(e){} }
+
+function home(){
+  title.innerHTML="Sparky Calc<small>Works offline. Guidance only.</small>"; back.style.display="none";
+  var built=TOOLS.filter(function(t){return t.calc;}).length;
+  var h="<div class='count'>"+built+" of "+TOOLS.length+" tools built</div>";
+  CATS.forEach(function(cn,ci){
+    h+="<div class='cat'>"+esc(cn)+"</div><div class='tiles'>";
+    TOOLS.filter(function(t){return t.cat===ci;}).forEach(function(t){
+      h+="<button class='tile"+(t.calc?"":" soon")+"' data-id='"+t.id+"'>"+(t.calc?"":"<span class='tag'>Soon</span>")+"<span class='ic'>"+t.ic+"</span><span>"+esc(t.name)+"</span></button>";
+    });
+    h+="</div>";
+  });
+  main.innerHTML=h;
+  main.onclick=function(e){ var b=e.target.closest(".tile"); if(b) location.hash="#/"+b.getAttribute("data-id"); };
+  main.oninput=null;
+}
+
+function stub(t){
+  title.innerHTML=esc(t.name)+"<small>Not built yet</small>"; back.style.display="";
+  main.innerHTML="<section class='stub'><div class='ic'>"+t.ic+"</div><h2 style='font-size:18px;color:var(--text);letter-spacing:0;text-transform:none'>Coming soon</h2><p>"+esc(t.soon)+"</p></section>";
+  main.onclick=null; main.oninput=null;
+}
+
+function tool(t){
+  title.innerHTML=esc(t.name)+"<small>Works offline. Guidance only.</small>"; back.style.display="";
+  var vals=loadVals(t), last=null;
+  var h="<section><div class='form'>";
+  t.fields.forEach(function(fl){
+    h+="<div class='fld"+(fl.half?" half":"")+"' data-k='"+fl.k+"'><label>"+esc(fl.label)+(fl.unit?" ("+esc(fl.unit)+")":"")+"</label>";
+    if(fl.type==="chips"){
+      h+="<div class='chips'>"+fl.opts.map(function(o){return "<button class='chip' data-k='"+fl.k+"' data-v='"+esc(o[0])+"'>"+esc(o[1])+(o[2]?"<small>"+esc(o[2])+"</small>":"")+"</button>";}).join("")+"</div>";
+    } else if(fl.type==="sel"){
+      h+="<select data-k='"+fl.k+"'>"+fl.opts.map(function(o){return "<option value='"+esc(o[0])+"'>"+esc(o[1])+"</option>";}).join("")+"</select>";
+    } else {
+      h+="<input type='number' inputmode='decimal' data-k='"+fl.k+"' step='"+(fl.step||"any")+"'>";
+      if(fl.chips) h+="<div class='chips'>"+fl.chips.map(function(c){return "<button class='chip' data-k='"+fl.k+"' data-n='"+c+"'>"+c+"</button>";}).join("")+"</div>";
+    }
+    h+="</div>";
+  });
+  h+="</div></section><section class='result' id='res' aria-live='polite'></section>";
+  main.innerHTML=h;
+
+  function fieldOf(k){ return t.fields.filter(function(x){return x.k===k;})[0]; }
+  function sync(skip){
+    t.fields.forEach(function(fl){
+      var wrap=main.querySelector(".fld[data-k='"+fl.k+"']");
+      wrap.classList.toggle("hide", !!(fl.show && !fl.show(vals)));
+      var inp=wrap.querySelector("input[type=number]"); if(inp && fl.k!==skip) inp.value=vals[fl.k];
+      var sel=wrap.querySelector("select"); if(sel) sel.value=vals[fl.k];
+      wrap.querySelectorAll(".chip").forEach(function(c){
+        var on = c.hasAttribute("data-n") ? Number(c.getAttribute("data-n"))===vals[fl.k] : c.getAttribute("data-v")===String(vals[fl.k]);
+        c.classList.toggle("on",on);
+      });
+    });
+  }
+  function run(){
+    var res=document.getElementById("res"), err=null;
+    t.fields.forEach(function(fl){
+      if(err||(fl.show&&!fl.show(vals))||fl.type) return;
+      var x=vals[fl.k];
+      if(typeof x!=="number"||isNaN(x)) err="Fill in "+fl.label.split(" (")[0]+".";
+      else if(fl.min!==undefined&&x<fl.min) err=fl.label.split(" (")[0]+" must be at least "+fl.min+".";
+      else if(fl.max!==undefined&&x>fl.max) err=fl.label.split(" (")[0]+" must be at most "+fl.max+".";
+    });
+    var r= err?{err:err}:t.calc(vals);
+    last=r;
+    if(r.err){ res.innerHTML="<h2>Result</h2><div class='err'>"+esc(r.err)+"</div>"; return; }
+    var s="<h2>Result</h2><div class='big'>"+r.head+"</div><div class='sub'>"+esc(r.sub||"")+"</div>"+(r.extra||"");
+    if(r.stats&&r.stats.length) s+="<div class='grid'>"+r.stats.map(function(x){return "<div class='stat'><b>"+esc(x[0])+"</b><span>"+esc(x[1])+"</span></div>";}).join("")+"</div>";
+    (r.notes||[]).forEach(function(n){ s+="<div class='note'>"+esc(n)+"</div>"; });
+    s+="<button class='share' id='shareBtn'>Share result</button>";
+    res.innerHTML=s;
+    document.getElementById("shareBtn").onclick=share;
+    saveVals(t,vals);
+  }
+  function share(){
+    if(!last||last.err) return;
+    var lines=[t.name];
+    t.fields.forEach(function(fl){
+      if(fl.show&&!fl.show(vals)) return;
+      var val=vals[fl.k];
+      if(fl.opts){ var o=fl.opts.filter(function(x){return String(x[0])===String(val);})[0]; val=o?o[1]:val; }
+      lines.push(fl.label.split(" (")[0]+": "+val+(fl.unit?" "+fl.unit:""));
+    });
+    lines.push("---"); lines=lines.concat(last.share||[]); lines.push("Guidance only. Verify against current standards.");
+    var text=lines.join("\n");
+    if(navigator.share){ navigator.share({text:text}).catch(function(){}); return; }
+    if(navigator.clipboard){ navigator.clipboard.writeText(text).then(function(){ var b=document.getElementById("shareBtn"); b.textContent="Copied"; setTimeout(function(){b.textContent="Share result";},1500); }); }
+    else window.prompt("Copy result:",text);
+  }
+  function set(k,raw){
+    var fl=fieldOf(k);
+    vals[k]= (fl.type==="chips"||fl.type==="sel")? String(raw) : parseFloat(raw);
+    if(t.onChange) t.onChange(k,vals);
+    sync(fl.type?null:k); run();
+  }
+  main.oninput=function(e){ var el=e.target, k=el.getAttribute("data-k"); if(k) set(k,el.value); };
+  main.onclick=function(e){
+    var c=e.target.closest(".chip"); if(!c) return;
+    var k=c.getAttribute("data-k");
+    if(c.hasAttribute("data-n")){ vals[k]=Number(c.getAttribute("data-n")); if(t.onChange) t.onChange(k,vals); sync(); run(); }
+    else set(k,c.getAttribute("data-v"));
+  };
+  sync(); run();
+}
+
+function route(){
+  var id=(location.hash.match(/^#\/(.+)$/)||[])[1], t=id&&byId[id];
+  window.scrollTo(0,0);
+  if(!t) return home();
+  if(t.calc) tool(t); else stub(t);
+}
+
+back.onclick=function(){ location.hash=""; };
+var sun=document.getElementById("sunBtn");
+function setSun(on){ document.body.classList.toggle("sun",on); sun.textContent=on?"Dark":"Sun"; try{localStorage.setItem("sparky:sun",on?"1":"0");}catch(e){} }
+sun.onclick=function(){ setSun(!document.body.classList.contains("sun")); };
+try{ if(localStorage.getItem("sparky:sun")==="1") setSun(true); }catch(e){}
+window.addEventListener("hashchange",route);
+
+window.__TOOLS=TOOLS;
+route();
+})();
+</script>
+</body>
+</html>
