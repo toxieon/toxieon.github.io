@@ -53,6 +53,41 @@ input:focus,select:focus{outline:3px solid var(--accent);border-color:var(--acce
 .bands{display:flex;gap:6px;margin-top:12px;height:34px}.bands i{flex:1;border-radius:6px;border:2px solid var(--line)}
 .stub{text-align:center;padding:28px 10px}.stub .ic{font-size:44px}.stub p{color:var(--mute)}
 footer{font-size:12px;color:var(--mute);text-align:center;margin-top:18px}
+
+.cf-lbl{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:20px 2px 8px}
+.cf-row{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.cf-row::-webkit-scrollbar{display:none}
+.cf-chip{flex:0 0 auto;min-height:46px;padding:0 16px;border-radius:24px;border:1.5px solid var(--line);background:transparent;color:var(--text);font-size:16px;font-weight:600;white-space:nowrap}
+.cf-chip.on{border-color:var(--accent);background:rgba(255,197,49,.16);color:var(--accent)}
+body.sun .cf-chip.on{color:#000;background:var(--accent)}
+.of{position:relative;margin:16px 0 4px}
+.of label{position:absolute;top:-10px;left:16px;background:var(--bg);padding:0 6px;font-size:13px;color:var(--mute);z-index:1}
+.of input{width:100%;height:64px;border:1.5px solid var(--line);border-radius:18px;background:transparent;color:var(--text);font-size:24px;font-weight:600;padding:0 56px 0 20px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.of span{position:absolute;right:20px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:18px}
+.of:focus-within input{border-color:var(--accent);outline:none}
+.of:focus-within label{color:var(--accent)}
+.cf-two{display:grid;grid-template-columns:1.2fr 1fr;gap:12px}
+.cf-add{width:100%;height:60px;margin-top:14px;border-radius:30px;border:1.5px solid var(--line);background:transparent;color:var(--accent);font-size:19px;font-weight:700}
+body.sun .cf-add{color:#000;border-color:#000}
+.cf-list{margin-top:10px}
+.cf-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:var(--card);margin-top:6px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px}
+.cf-item b{flex:1;font-weight:600}.cf-item i{font-style:normal;color:var(--mute)}
+.cf-item.pend{opacity:.6;border:1.5px dashed var(--line);background:transparent}
+.cf-x{min-width:40px;min-height:40px;border:0;background:transparent;color:var(--mute);font-size:22px}
+.cf-card{margin-top:16px;background:var(--card);border:1.5px solid var(--line);border-radius:24px;padding:22px 20px 14px}
+.cf-card .r{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px;font-size:19px;color:var(--mute)}
+.cf-card .r b{color:var(--text);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:21px;font-weight:600}
+.cf-status{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:700}
+.cf-status s{width:14px;height:14px;border-radius:50%;background:var(--good)}
+.cf-status.bad{color:var(--warn)}.cf-status.bad s{background:var(--warn)}
+.cf-status.fits{color:var(--good)}
+.cf-tools{display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
+.cf-ic{min-width:48px;min-height:48px;border:0;background:transparent;color:var(--mute);font-size:22px}
+.cf-ic.on{color:var(--accent)}
+.cf-note{font-size:14px;color:var(--mute);margin:16px 2px}
+.cf-saved{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:14px;background:var(--card);margin-top:6px;font-size:15px}
+.cf-saved span{flex:1}
+.cf-saved button.ld{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:transparent;color:var(--text);font-weight:600}
 </style>
 </head>
 <body>
@@ -143,23 +178,7 @@ var TOOLS=[
    notes:["All factors are yours to enter from your copy of AS/NZS 3008. This tool only multiplies them and checks the result."],
    share:["Derated rating: "+f(der,1)+" A (base "+f(v.base,1)+" A x "+f(fct,3)+")","Load "+f(v.i,1)+" A: "+(ok?"PASS":"FAIL"),"Base rating needed: "+f(need,1)+" A"]};
  }},
-{id:"conduit",cat:0,ic:"🧵",name:"Conduit fill",
- fields:[
-  {k:"D",label:"Conduit internal diameter",unit:"mm",def:20,min:1},
-  {k:"d1",label:"Cable A outer diameter",unit:"mm",def:5.5,min:0.1,half:true},
-  {k:"n1",label:"Cable A count",unit:"",def:4,min:0,step:1,half:true},
-  {k:"d2",label:"Cable B outer diameter",unit:"mm",def:0,min:0,half:true},
-  {k:"n2",label:"Cable B count",unit:"",def:0,min:0,step:1,half:true},
-  {k:"lim",label:"Fill limit",unit:"%",def:40,min:1,max:100,chips:[33,40]}
- ],
- calc:function(v){
-  var fill=(v.n1*v.d1*v.d1+v.n2*v.d2*v.d2)/(v.D*v.D)*100, ok=fill<=v.lim;
-  var one=v.d1>0? Math.floor(v.lim/100*Math.pow(v.D/v.d1,2)) : 0;
-  return {head:f(fill,1)+"<span>% full</span>",sub:(ok?"PASS":"FAIL")+" against "+f(v.lim,0)+"% limit.",
-   stats:[[f(v.lim-fill,1)+"%","Space left"],[String(one),"Max of cable A alone"]],
-   notes:["Simple area ratio of round cables. Bends, pull length and your local rules may need a lower limit. Set the limit to the one that applies."],
-   share:["Conduit fill: "+f(fill,1)+"% "+(ok?"PASS":"FAIL")+" (limit "+f(v.lim,0)+"%)","Conduit "+f(v.D,1)+" mm, "+v.n1+" x "+f(v.d1,1)+" mm"+(v.n2>0?" + "+v.n2+" x "+f(v.d2,1)+" mm":"")]};
- }},
+{id:"conduit",cat:0,ic:"🧵",name:"Conduit fill",custom:function(t){ conduitScreen(t); }},
 
 /* ----- Protection ----- */
 {id:"maxdemand",cat:1,ic:"📊",name:"Maximum demand",
@@ -497,12 +516,12 @@ function saveVals(t,v){ try{ localStorage.setItem("sparky:"+t.id,JSON.stringify(
 
 function home(){
   title.innerHTML="Sparky Calc<small>Works offline. Guidance only.</small>"; back.style.display="none";
-  var built=TOOLS.filter(function(t){return t.calc;}).length;
+  var built=TOOLS.filter(function(t){return t.calc||t.custom;}).length;
   var h="<div class='count'>"+built+" of "+TOOLS.length+" tools built</div>";
   CATS.forEach(function(cn,ci){
     h+="<div class='cat'>"+esc(cn)+"</div><div class='tiles'>";
     TOOLS.filter(function(t){return t.cat===ci;}).forEach(function(t){
-      h+="<button class='tile"+(t.calc?"":" soon")+"' data-id='"+t.id+"'>"+(t.calc?"":"<span class='tag'>Soon</span>")+"<span class='ic'>"+t.ic+"</span><span>"+esc(t.name)+"</span></button>";
+      h+="<button class='tile"+((t.calc||t.custom)?"":" soon")+"' data-id='"+t.id+"'>"+((t.calc||t.custom)?"":"<span class='tag'>Soon</span>")+"<span class='ic'>"+t.ic+"</span><span>"+esc(t.name)+"</span></button>";
     });
     h+="</div>";
   });
@@ -518,6 +537,7 @@ function stub(t){
 }
 
 function tool(t){
+  if(t.custom){ t.custom(t); return; }
   title.innerHTML=esc(t.name)+"<small>Works offline. Guidance only.</small>"; back.style.display="";
   var vals=loadVals(t), last=null;
   var h="<section><div class='form'>";
@@ -600,11 +620,115 @@ function tool(t){
   sync(); run();
 }
 
+
+/* ---------- Conduit fill: custom screen ---------- */
+var CF_CONDUITS=[["c25","25 mm (ID 21.4 mm)",21.4],["c32","32 mm (ID 27.7 mm)",27.7],["c40","40 mm (ID 35.2 mm)",35.2],["custom","Custom ID",0]];
+// Typical overall diameters: single-core 450/750 V building wire, Prysmian Technical Cable Guide. Check your own cable.
+var CF_TYPICAL=[["1.5",3.2],["2.5",3.7],["4",4.6],["6",5.2],["10",6.2],["16",7.3],["25",8.9],["35",10.1]];
+
+function conduitScreen(t){
+  title.innerHTML="Conduit Fill<small>Works offline. Guidance only.</small>"; back.style.display="";
+  var S={cond:"c25",cid:21.4,space:40,od:4.6,qty:1,cables:[],saved:[]};
+  try{ var o=JSON.parse(localStorage.getItem("sparky:conduit")||"null"); if(o) Object.keys(S).forEach(function(k){ if(o[k]!==undefined) S[k]=o[k]; }); }catch(e){}
+  var h="<div class='cf'><div class='cf-lbl'>Conduit</div><div class='cf-row' id='cfCond'></div>"+
+   "<div class='of' id='cfIdW'><label>Conduit ID</label><input id='cfId' type='number' inputmode='decimal' step='any'><span>mm</span></div>"+
+   "<div class='of'><label>Space factor</label><input id='cfSpace' type='number' inputmode='decimal' step='any'><span>%</span></div>"+
+   "<div class='cf-lbl'>Add a typical cable</div><div class='cf-row' id='cfTyp'></div>"+
+   "<div class='cf-two'><div class='of'><label>Cable OD</label><input id='cfOd' type='number' inputmode='decimal' step='any'><span>mm</span></div>"+
+   "<div class='of'><label>Qty</label><input id='cfQty' type='number' inputmode='numeric' step='1'></div></div>"+
+   "<button class='cf-add' id='cfAdd'>+ Add cable</button><div class='cf-list' id='cfList'></div>"+
+   "<div class='cf-card' id='cfCard' aria-live='polite'></div>"+
+   "<p class='cf-note'>Compares total cable cross-section (by overall diameter) with the conduit bore at your chosen space factor. Typical cable sizes use manufacturer datasheet diameters for single-core building wire. Check your own cable and conduit data. Set the space factor to the limit that applies to your job. Guidance only.</p>"+
+   "<div id='cfSaved'></div></div>";
+  main.innerHTML=h; main.onclick=null; main.oninput=null;
+  var $=function(id){ return document.getElementById(id); };
+
+  $("cfCond").innerHTML=CF_CONDUITS.map(function(c){return "<button class='cf-chip' data-c='"+c[0]+"'>"+c[1]+"</button>";}).join("");
+  $("cfTyp").innerHTML=CF_TYPICAL.map(function(c){return "<button class='cf-chip' data-t='"+c[0]+"'>+ "+c[0]+" single</button>";}).join("");
+  $("cfId").value=S.cid; $("cfSpace").value=S.space; $("cfOd").value=S.od; $("cfQty").value=S.qty;
+
+  function area(od){ return Math.PI/4*od*od; }
+  function condId(){ for(var i=0;i<CF_CONDUITS.length;i++) if(CF_CONDUITS[i][0]===S.cond&&S.cond!=="custom") return CF_CONDUITS[i][2]; return S.cid; }
+  function pendValid(){ return S.od>0&&S.qty>0&&isFinite(S.od)&&isFinite(S.qty); }
+  function persist(){ try{ localStorage.setItem("sparky:conduit",JSON.stringify(S)); }catch(e){} }
+
+  function calc(){
+    var items=S.cables.slice(); if(!S.cables.length&&pendValid()) items.push({od:S.od,qty:Math.round(S.qty),label:null,pend:true});
+    var cab=0; items.forEach(function(c){ cab+=c.qty*area(c.od); });
+    var id=condId(), allowed=area(id)*S.space/100, used=allowed>0?cab/allowed*100:NaN;
+    return {items:items,cab:cab,id:id,allowed:allowed,used:used};
+  }
+  function summary(r){
+    var lines=["Conduit fill","Conduit ID: "+f(r.id,1)+" mm","Space factor: "+f(S.space,0)+"%"];
+    r.items.forEach(function(c){ lines.push(c.qty+" x "+f(c.od,1)+" mm"); });
+    lines.push("---","Cable area: "+f(r.cab,1)+" mm2","Allowed ("+f(S.space,0)+"%): "+f(r.allowed,1)+" mm2","Used of allowed: "+f(r.used,0)+"%",r.used<=100?"Fits":"Does not fit","Guidance only.");
+    return lines.join("\n");
+  }
+  function draw(){
+    document.querySelectorAll("#cfCond .cf-chip").forEach(function(b){ b.classList.toggle("on",b.getAttribute("data-c")===S.cond); });
+    $("cfIdW").style.display=S.cond==="custom"?"":"none";
+    var r=calc(), list="";
+    r.items.forEach(function(c,i){
+      list+="<div class='cf-item"+(c.pend?" pend":"")+"'><b>"+c.qty+" × "+(c.label?esc(c.label)+" ":"")+f(c.od,1)+" mm</b><i>"+f(c.qty*area(c.od),1)+" mm²"+(c.pend?" (not added)":"")+"</i>"+(c.pend?"":"<button class='cf-x' data-rm='"+i+"' aria-label='Remove'>×</button>")+"</div>";
+    });
+    $("cfList").innerHTML=list;
+    var ok=r.used<=100, bad=!isFinite(r.used);
+    $("cfCard").innerHTML=
+      "<div class='r'><span>Cable area</span><b>"+f(r.cab,1)+" mm²</b></div>"+
+      "<div class='r'><span>Allowed ("+f(S.space,0)+"%)</span><b>"+(isFinite(r.allowed)?f(r.allowed,1):"-")+" mm²</b></div>"+
+      "<div class='r'><span>Used of allowed</span><b>"+(bad?"-":f(r.used,0))+" %</b></div>"+
+      (bad?"<div class='cf-status bad'><s></s>Check inputs</div>":"<div class='cf-status "+(ok?"fits":"bad")+"'><s></s>"+(ok?"Fits":"Over by "+f(r.cab-r.allowed,1)+" mm²")+"</div>")+
+      "<div class='cf-tools'><button class='cf-ic' id='cfSave' aria-label='Save'><svg width='24' height='24' viewBox='0 0 24 24' fill='currentColor'><path d='M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z'/></svg></button><button class='cf-ic' id='cfShare' aria-label='Share'><svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><path d='M8.6 13.5l6.8 4M15.4 6.5l-6.8-4'/></svg></button></div>";
+    $("cfSave").onclick=function(){ if(!r.items.length) return; S.saved.unshift({cond:S.cond,cid:S.cid,space:S.space,cables:r.items.map(function(c){return {od:c.od,qty:c.qty,label:c.label||null};}),ts:Date.now()}); S.saved=S.saved.slice(0,20); persist(); drawSaved(); this.classList.add("on"); };
+    $("cfShare").onclick=function(){
+      var text=summary(r);
+      if(navigator.share){ navigator.share({text:text}).catch(function(){}); }
+      else if(navigator.clipboard){ navigator.clipboard.writeText(text); this.style.color="var(--accent)"; }
+      else window.prompt("Copy result:",text);
+    };
+    persist();
+  }
+  function drawSaved(){
+    var el=$("cfSaved");
+    if(!S.saved.length){ el.innerHTML=""; return; }
+    el.innerHTML="<div class='cf-lbl'>Saved ("+S.saved.length+")</div>"+S.saved.map(function(x,i){
+      var n=0; x.cables.forEach(function(c){ n+=c.qty; });
+      var cid=x.cond==="custom"?x.cid:CF_CONDUITS.filter(function(c){return c[0]===x.cond;})[0][2];
+      return "<div class='cf-saved'><span>"+f(cid,1)+" mm ID, "+n+" cable"+(n===1?"":"s")+", "+f(x.space,0)+"%</span><button class='ld' data-ld='"+i+"'>Load</button><button class='cf-x' data-del='"+i+"' aria-label='Delete'>×</button></div>";
+    }).join("");
+  }
+  function num(id){ return parseFloat($(id).value); }
+  function addPending(){
+    if(!pendValid()) return;
+    S.cables.push({od:S.od,qty:Math.round(S.qty),label:null}); S.qty=1; $("cfQty").value=1; draw();
+  }
+
+  main.oninput=function(e){
+    var id=e.target.id;
+    if(id==="cfId") S.cid=num("cfId"); else if(id==="cfSpace") S.space=num("cfSpace");
+    else if(id==="cfOd") S.od=num("cfOd"); else if(id==="cfQty") S.qty=num("cfQty"); else return;
+    draw();
+  };
+  main.onclick=function(e){
+    var b=e.target.closest("button"); if(!b) return;
+    if(b.hasAttribute("data-c")){ S.cond=b.getAttribute("data-c"); draw(); }
+    else if(b.hasAttribute("data-t")){
+      var tp=CF_TYPICAL.filter(function(x){return x[0]===b.getAttribute("data-t");})[0], q=S.qty>0?Math.round(S.qty):1;
+      S.cables.push({od:tp[1],qty:q,label:tp[0]+" single"}); S.qty=1; $("cfQty").value=1; draw();
+    }
+    else if(b.id==="cfAdd") addPending();
+    else if(b.hasAttribute("data-rm")){ S.cables.splice(Number(b.getAttribute("data-rm")),1); draw(); }
+    else if(b.hasAttribute("data-ld")){ var x=S.saved[Number(b.getAttribute("data-ld"))]; S.cond=x.cond; S.cid=x.cid; S.space=x.space; S.cables=x.cables.map(function(c){return {od:c.od,qty:c.qty,label:c.label};}); $("cfId").value=S.cid; $("cfSpace").value=S.space; draw(); window.scrollTo(0,0); }
+    else if(b.hasAttribute("data-del")){ S.saved.splice(Number(b.getAttribute("data-del")),1); persist(); drawSaved(); }
+  };
+  draw(); drawSaved();
+}
+
 function route(){
   var id=(location.hash.match(/^#\/(.+)$/)||[])[1], t=id&&byId[id];
   window.scrollTo(0,0);
   if(!t) return home();
-  if(t.calc) tool(t); else stub(t);
+  if(t.calc||t.custom) tool(t); else stub(t);
 }
 
 back.onclick=function(){ location.hash=""; };
