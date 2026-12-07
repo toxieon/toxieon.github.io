@@ -1,4 +1,4 @@
-// 0.8.3 — History text export toggles (travel, job site, day totals, notes).
+// 0.8.4 — History text export toggles (travel, job site, day totals, notes, weekly summary).
 process.env.TZ = "Australia/Sydney";
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -24,9 +24,10 @@ const seed = () => ({
 });
 
 const WK = new Date(2026, 10, 4, 12);
+const AUTO_NOTE = "Auto clock-off (missed) — snapped to standard finish";
 const EXPORT_OPTS_DEFAULTS = {
   travelTime: false, travelCost: false, tripCount: false,
-  jobSite: true, dayTotals: true, notes: false,
+  jobSite: true, dayTotals: true, notes: false, weeklySummary: true,
 };
 
 function primeTravelCache(app) {
@@ -108,4 +109,53 @@ test("export opts persist job site and notes in localStorage", () => {
   assert.match(raw, /"notes":true/);
   app.localStorage.setItem("ts_export_opts_v1", "{bad");
   assert.equal(app.TsExport.getExportOpts().jobSite, true, "bad JSON restores job site default on");
+});
+
+test("export opts: weekly summary off omits site rollup and TOTAL line", () => {
+  const app = loadApp(seed());
+  app.TsExport.setExportOpts({ weeklySummary: false });
+  const out = app.TsExport.formatWeekPreview(WK);
+  assert.ok(!out.includes("WEEKLY SUMMARY"));
+  assert.ok(!out.match(/^TOTAL:/m), out);
+  assert.match(out, /Day total: 7 hrs/);
+  const copy = app.TsExport.buildTimesheetText(WK).body;
+  assert.equal(copy.includes("WEEKLY SUMMARY"), out.includes("WEEKLY SUMMARY"));
+  assert.equal(copy.includes("TOTAL:"), out.includes("TOTAL:"));
+});
+
+test("export opts: missing weeklySummary key in storage defaults on", () => {
+  const app = loadApp(seed());
+  app.localStorage.setItem("ts_export_opts_v1", JSON.stringify({ travelTime: true }));
+  assert.equal(app.TsExport.getExportOpts().weeklySummary, true);
+  assert.match(app.TsExport.formatWeekPreview(WK), /WEEKLY SUMMARY — HOURS BY SITE/);
+});
+
+test("export opts: auto clock-off note never appears in preview (notes off or on)", () => {
+  const base = seed();
+  base.sessions[0].notes = [base.sessions[0].notes, AUTO_NOTE].filter(Boolean).join(" / ");
+  const off = loadApp(base);
+  assert.ok(!off.TsExport.formatWeekPreview(WK).includes("Auto clock-off"));
+  assert.ok(!off.TsExport.formatWeekPreview(WK).includes("snapped to standard"));
+  const on = loadApp(base);
+  on.TsExport.setExportOpts({ notes: true });
+  const out = on.TsExport.formatWeekPreview(WK);
+  assert.match(out, /Note: Replaced breaker/);
+  assert.ok(!out.includes("Auto clock-off"));
+  assert.ok(!out.includes("snapped to standard"));
+});
+
+test("export opts: user notes with embedded auto phrase keeps user text only", () => {
+  const base = seed();
+  base.sessions[0].notes = `Panel swap / ${AUTO_NOTE}`;
+  const app = loadApp(base);
+  app.TsExport.setExportOpts({ notes: true });
+  const out = app.TsExport.formatWeekPreview(WK);
+  assert.match(out, /Note: Panel swap/);
+  assert.ok(!out.includes("Auto clock-off"));
+});
+
+test("exportSessionNotes strips auto phrase for CSV and other exports", () => {
+  const app = loadApp(seed());
+  assert.equal(app.TsExport.exportSessionNotes(`User note / ${AUTO_NOTE}`), "User note");
+  assert.equal(app.TsExport.exportSessionNotes(AUTO_NOTE), "");
 });

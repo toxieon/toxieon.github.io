@@ -81,7 +81,7 @@ test("export extras: travel toggles default off; cached travel hidden until enab
   const app = loadApp(seed());
   primeExportTravelCache(app);
   assert.deepEqual({ ...app.TsExport.getExportOpts() }, {
-    travelTime: false, travelCost: false, tripCount: false, jobSite: true, dayTotals: true, notes: false,
+    travelTime: false, travelCost: false, tripCount: false, jobSite: true, dayTotals: true, notes: false, weeklySummary: true,
   });
   assert.equal(app.TsExport.formatWeekPreview(WK), GOLDEN_PREVIEW);
   app.TsExport.setExportOpts({ travelCost: true });
