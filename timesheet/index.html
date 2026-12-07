@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3yiFrZR6uTQF8UDCnt83FWBUOnsFJQcRXXyQgI+O4WM=' https://accounts.google.com/gsi/client https://apis.google.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com https://drive.google.com https://tile.openstreetmap.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://apis.google.com https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://nominatim.openstreetmap.org data: blob:; frame-src https://accounts.google.com/gsi/ https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LaxeTV/6asFfti5q0qP2+zMctU7dq2GFhLcOMWIagAY=' https://accounts.google.com/gsi/client https://apis.google.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com https://drive.google.com https://tile.openstreetmap.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://apis.google.com https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://nominatim.openstreetmap.org data: blob:; frame-src https://accounts.google.com/gsi/ https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0d0d0d" />
 <title>Timesheet — Neill Data</title>
@@ -16,19 +16,20 @@
 <script src="../shared/nd-auth.js"></script>
 <script src="../shared/nd-ui.js"></script>
 <script src="../shared/nd-recent-jobs.js?v=1"></script>
-<script src="ts-time.js?v=0.8.3"></script>
+<script src="ts-time.js?v=0.8.4"></script>
 <!-- Leaflet 1.9.4, BSD-2-Clause (vendor/leaflet/LICENSE). Tiles © OpenStreetMap contributors. -->
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="ts-map.js?v=0.8.3"></script>
-<script src="ts-clipboard.js?v=0.8.3"></script>
+<script src="ts-map.js?v=0.8.4"></script>
+<script src="ts-clipboard.js?v=0.8.4"></script>
 <script src="../shared/vendor/sheetjs/xlsx.full.min.js"></script>
-<script src="ts-export-xlsx.js?v=0.8.3"></script>
-<script src="ts-fuel.js?v=0.8.3"></script>
+<script src="ts-export-notes.js?v=0.8.4"></script>
+<script src="ts-export-xlsx.js?v=0.8.4"></script>
+<script src="ts-fuel.js?v=0.8.4"></script>
 <script src="../assets/here.js"></script>
 <script src="../assets/address-autocomplete.js"></script>
-<script src="../shared/nd-site-match.js?v=0.8.3"></script>
-<script src="../shared/nd-gate-codes.js?v=0.8.3"></script>
+<script src="../shared/nd-site-match.js?v=0.8.4"></script>
+<script src="../shared/nd-gate-codes.js?v=0.8.4"></script>
 <script src="../assets/logo.js"></script>
 <script src="../assets/doc-invoice.js"></script>
 <script src="../assets/status-tint.js"></script>
@@ -478,6 +479,7 @@ body.ts-tl-dragging { overscroll-behavior: none; }
         <label><input type="checkbox" id="xo-jobSite" checked> Job site</label>
         <label><input type="checkbox" id="xo-dayTotals" checked> Day totals</label>
         <label><input type="checkbox" id="xo-notes"> Notes</label>
+        <label><input type="checkbox" id="xo-weeklySummary" checked> Weekly summary</label>
       </div>
       <div class="preview-box" id="preview"></div>
       <div class="week-map-wrap" id="week-map-wrap" hidden>
@@ -853,7 +855,7 @@ body.ts-tl-dragging { overscroll-behavior: none; }
 
 <script>
 /* Timesheet — single-file build. Reads/writes Google Sheets via TsSheets (gapi). */
-const APP_VERSION = '0.8.3';   // see timesheet/VERSIONING.md
+const APP_VERSION = '0.8.4';   // see timesheet/VERSIONING.md
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('app-version'); if (v) v.textContent = 'Timesheet v' + APP_VERSION; });
 
 /* ----- CONFIG ----- */
@@ -2127,7 +2129,7 @@ const TsExport = (() => {
         const hrs = parseFloat(s.total_hours) || 0;
         const name = cleanName(s.job_name, '') || cleanName(job && job.job_name, '') || cleanName(s.address_confirmed, '') || 'Unnamed job';
         total += hrs; ot += parseFloat(s.overtime_hours) || 0; breakMin += sessionBreakMinutes(s);
-        rows.push({ name, on: fmtT(s.time_on_rounded || s.time_on, use24), off: fmtT(s.time_off_rounded || s.time_off, use24), hours: hrs, breakMin: sessionBreakMinutes(s), notes: cleanName(s.notes, '') });
+        rows.push({ name, on: fmtT(s.time_on_rounded || s.time_on, use24), off: fmtT(s.time_off_rounded || s.time_off, use24), hours: hrs, breakMin: sessionBreakMinutes(s), notes: exportSessionNotes(s.notes) });
         addSite(name, hrs).days.add(iso);
       });
       dayStatic.forEach(sd => {
@@ -2157,7 +2159,11 @@ const TsExport = (() => {
       jobSite: o.jobSite !== false,
       dayTotals: o.dayTotals !== false,
       notes: o.notes === true,
+      weeklySummary: o.weeklySummary !== false,
     };
+  }
+  function exportSessionNotes(notes) {
+    return window.TsExportNotes ? TsExportNotes.sanitiseSessionNotesForExport(notes) : String(notes || '').trim();
   }
   function exportRowLine(row, xo) {
     const bits = [`  ${row.on}–${row.off}`];
@@ -2236,11 +2242,13 @@ const TsExport = (() => {
         lines.push(`  Day total: ${fmtHrs(d.total)}${extras.length ? '  (' + extras.join(', ') + ')' : ''}`);
       }
     });
-    lines.push('');
-    lines.push(RULE);
-    lines.push('WEEKLY SUMMARY — HOURS BY SITE');
-    lines.push('');
-    m.sites.forEach(s => lines.push(`  ${s.name} — ${fmtHrs(s.hours)}${s.dayCount > 1 ? ` (${s.dayCount} days)` : ''}`));
+    if (xo.weeklySummary !== false) {
+      lines.push('');
+      lines.push(RULE);
+      lines.push('WEEKLY SUMMARY — HOURS BY SITE');
+      lines.push('');
+      m.sites.forEach(s => lines.push(`  ${s.name} — ${fmtHrs(s.hours)}${s.dayCount > 1 ? ` (${s.dayCount} days)` : ''}`));
+    }
     if (xo.travelCost && anyTravelData && window.TsTravel) {
       lines.push(RULE);
       lines.push('WEEKLY TRAVEL COST');
@@ -2257,8 +2265,10 @@ const TsExport = (() => {
       lines.push('');
       bits.forEach(b => lines.push(`  ${b}`));
     }
-    lines.push(RULE);
-    lines.push(`TOTAL: ${fmtHrs(m.totals.total)}  ·  ${m.dayCount} day${m.dayCount === 1 ? '' : 's'}${m.totals.ot > 0 ? `  ·  OT ${fmtHrs(m.totals.ot)}` : ''}`);
+    if (xo.weeklySummary !== false) {
+      lines.push(RULE);
+      lines.push(`TOTAL: ${fmtHrs(m.totals.total)}  ·  ${m.dayCount} day${m.dayCount === 1 ? '' : 's'}${m.totals.ot > 0 ? `  ·  OT ${fmtHrs(m.totals.ot)}` : ''}`);
+    }
     return lines.join('\n');
   }
   /* §5.2 — plain-text timesheet payload for the clipboard (+ optional mail). */
@@ -2308,7 +2318,9 @@ const TsExport = (() => {
     const sessions = sessionsForWeek(start);
     const headers = ['date','day_of_week','job_name','address_confirmed','time_on','time_off','break_minutes','total_hours','overtime_hours','job_type','notes','entry_method'];
     const rows = [headers.join(',')];
-    sessions.forEach(s => { rows.push(headers.map(h => csvCell(s[h])).join(',')); });
+    sessions.forEach(s => {
+      rows.push(headers.map(h => csvCell(h === 'notes' ? exportSessionNotes(s.notes) : s[h])).join(','));
+    });
     const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
     downloadBlob(blob, `timesheet-${isoDate(start)}.csv`);
   }
@@ -2423,7 +2435,7 @@ const TsExport = (() => {
     toast('Excel downloaded');
     return { name, model };
   }
-  return { formatWeekPreview, getExportOpts, setExportOpts, exportRowLine, dayTravelMinutes, buildTimesheetText, buildWeekModel, fmtHrs, exporterName: () => exporterName(getState()), composeMailUrl, copyTimesheet, openInMail, exportCsv, printPdf, exportExcel, buildExcelModel, allTimeDateRange, sessionsForDateRange, staticDaysForDateRange };
+  return { formatWeekPreview, getExportOpts, setExportOpts, exportRowLine, exportSessionNotes, dayTravelMinutes, buildTimesheetText, buildWeekModel, fmtHrs, exporterName: () => exporterName(getState()), composeMailUrl, copyTimesheet, openInMail, exportCsv, printPdf, exportExcel, buildExcelModel, allTimeDateRange, sessionsForDateRange, staticDaysForDateRange };
 })();
 window.TsExport = TsExport;
 
@@ -3950,7 +3962,7 @@ window.TsLocPicker = TsLocPicker;
     };
     nEl.addEventListener('input', on); uEl.addEventListener('change', on);
     const xo = TsExport.getExportOpts();
-    ['travelTime', 'travelCost', 'tripCount', 'jobSite', 'dayTotals', 'notes'].forEach(k => {
+    ['travelTime', 'travelCost', 'tripCount', 'jobSite', 'dayTotals', 'notes', 'weeklySummary'].forEach(k => {
       const cb = $('xo-' + k); if (!cb) return;
       cb.checked = !!xo[k];
       cb.addEventListener('change', () => { TsExport.setExportOpts({ [k]: cb.checked }); renderExportPreview(); });
