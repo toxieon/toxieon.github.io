@@ -37,6 +37,9 @@ ok(/^https:\/\/script\.google\.com\/macros\//.test(C.appsScriptUrl), "apps scrip
 ok(C.tabs.inbox === "Inbox" && C.tabs.photos === "Photos", "inbox + photos tab names");
 ok(C.drive.batchFolderName === "Batch", "single landing zone is Batch");
 
+ok(C.ownerEmail === C.owner.primaryOwnerEmail, "ownerEmail is the single owner identity");
+ok(C.forApp("hub").ownerEmail === C.ownerEmail, "forApp exposes ownerEmail");
+
 /* -- forApp() drop-in shape ------------------------------------------------ */
 const p = C.forApp("planner");
 ok(p.googleApiKey === C.keys.browserKey, "forApp: api key");

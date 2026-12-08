@@ -8,7 +8,11 @@ const UPLOAD_SHEET_NAME = CONFIG.uploadSheetName || "Upload Log";
 const MASTER_SPREADSHEET_ID = String(CONFIG.masterSpreadsheetId || "").trim();
 const MASTER_SPREADSHEET_NAME = CONFIG.masterSpreadsheetName || "NeillPlanner-Master";
 const JOB_SHEET_NAME = CONFIG.jobSheetName || "Job Index";
-const ADMIN_EMAIL = (CONFIG.adminEmail || "brandon.j.neill@gmail.com").toLowerCase();
+const ADMIN_EMAIL = String(
+  CONFIG.adminEmail ||
+  (window.ND && window.ND.config && window.ND.config.ownerEmail) ||
+  ""
+).toLowerCase();
 const GOOGLE_SCOPES = (CONFIG.scopes || ["https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/spreadsheets"]).join(" ");
 const UPLOAD_TAB_NAME = "Uploads";
 const PHOTOS_TAB_NAME = "Photos";

@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const OWNER_EMAIL = require('../../shared/nd-config.js').ownerEmail;
 
 const ctx = vm.createContext({
   console, JSON, Math, Object, String, Number, Array, Date, parseFloat, parseInt, isFinite,
@@ -81,9 +82,9 @@ const okResp = (obj) => ({ getResponseCode: () => 200, getContentText: () => JSO
 const badResp = { getResponseCode: () => 400, getContentText: () => '{}' };
 
 test('ID token: aud, iss, exp and email_verified are all enforced', () => {
-  const good = { aud: CID, iss: 'https://accounts.google.com', exp: String(now() + 600), email: 'Brandon.J.Neill@gmail.com', email_verified: 'true', sub: '1' };
+  const good = { aud: CID, iss: 'https://accounts.google.com', exp: String(now() + 600), email: OWNER_EMAIL, email_verified: 'true', sub: '1' };
   const check = (p, kind) => vm.runInContext('gcCheckTokenClaims_', secCtx({ tokeninfo: () => badResp }).c)(p, kind, CID, now());
-  assert.equal(check(good, 'id').email, 'brandon.j.neill@gmail.com');
+  assert.equal(check(good, 'id').email, OWNER_EMAIL);
   assert.equal(check(Object.assign({}, good, { aud: 'other.apps.googleusercontent.com' }), 'id'), null);
   assert.equal(check(Object.assign({}, good, { iss: 'evil.example' }), 'id'), null);
   assert.equal(check(Object.assign({}, good, { exp: String(now() - 1) }), 'id'), null);
@@ -114,8 +115,8 @@ test('editor (non-owner) cannot manage editors, see the editor list, or get the 
 });
 
 test('owner link works only for the verified owner', () => {
-  const tok = { azp: CID, aud: CID, exp: String(now() + 600), email: 'brandon.j.neill@gmail.com', email_verified: 'true' };
-  const { c } = secCtx({ tokeninfo: () => okResp(tok), props: { GC_APP_SLUG: 'g-secret-slug-123', OWNER_EMAIL: 'brandon.j.neill@gmail.com' } });
+  const tok = { azp: CID, aud: CID, exp: String(now() + 600), email: OWNER_EMAIL, email_verified: 'true' };
+  const { c } = secCtx({ tokeninfo: () => okResp(tok), props: { GC_APP_SLUG: 'g-secret-slug-123', OWNER_EMAIL: OWNER_EMAIL } });
   const r = c.gcOwnerAppLink_({ accessToken: 't' });
   assert.equal(r.ok, true); assert.equal(r.app.path, '/g-secret-slug-123/');
 });

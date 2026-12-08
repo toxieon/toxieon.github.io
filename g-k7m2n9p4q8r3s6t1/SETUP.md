@@ -15,12 +15,12 @@ The live app folder is **`g-k7m2n9p4q8r3s6t1`** (unguessable URL). Do not link i
 ## 2. First-time PIN
 
 1. Open the secret URL on your phone (bookmark it; it is not in the hub list).
-2. Sign in with Google as **brandon.j.neill@gmail.com**.
+2. Sign in with Google as **owner@example.com**.
 3. Open **Settings** → set the **company view PIN** (4–12 digits). View PIN stays **on** by default for everyone else.
 
 ## 3. Editors
 
-- Owner is seeded as **brandon.j.neill@gmail.com** on `gate_editors`.
+- Owner is seeded as **owner@example.com** on `gate_editors`.
 - In the app: **Settings → Manage editors** (owner only) to add/remove editor emails.
 
 ## 4. Publish site

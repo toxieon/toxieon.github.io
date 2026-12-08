@@ -81,6 +81,8 @@
     primaryOwnerEmail: "brandon.j.neill@gmail.com",
     adminEmail:        "brandon.j.neill@gmail.com"
   };
+  /** Single suite owner identity for client-side owner-only gates (fail closed if unreadable). */
+  const ownerEmail = owner.primaryOwnerEmail;
 
   const business = {
     name:        "Neill Data & Security",
@@ -127,6 +129,7 @@
       unfiledRootFolderName: drive.unfiledRootFolderName,
       timesheetRootFolderName: drive.timesheetRootFolderName,
       tabs: Object.assign({}, tabs),
+      ownerEmail: owner.primaryOwnerEmail,
       primaryOwnerEmail: owner.primaryOwnerEmail,
       destinationOwnerEmail: owner.primaryOwnerEmail,
       adminEmail: owner.adminEmail,
@@ -138,7 +141,7 @@
 
   const API = {
     version: "2.0.0-slice0",
-    keys, SCOPES, sheets, appsScriptUrl, drive, tabs, owner, business, locale,
+    keys, ownerEmail, SCOPES, sheets, appsScriptUrl, drive, tabs, owner, business, locale,
     APP_IDS, forApp
   };
 

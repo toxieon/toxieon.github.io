@@ -11,19 +11,19 @@
  *     (a stale CDN copy must not get frozen into the SW cache)
  */
 
-const CACHE_VERSION = 'timesheet-0.8.4';
+const CACHE_VERSION = 'timesheet-0.8.5';
 const SHELL_ASSETS = [
   "./",
   "../shared/nd-backend.js",
   "./index.html",
-  "../shared/nd-site-match.js?v=0.8.4",
-  "../shared/nd-gate-codes.js?v=0.8.4",
-  "./ts-time.js?v=0.8.4",
-  "./ts-map.js?v=0.8.4",
-  "./ts-clipboard.js?v=0.8.4",
-  "./ts-export-notes.js?v=0.8.4",
-  "./ts-export-xlsx.js?v=0.8.4",
-  "./ts-fuel.js?v=0.8.4",
+  "../shared/nd-site-match.js?v=0.8.5",
+  "../shared/nd-gate-codes.js?v=0.8.5",
+  "./ts-time.js?v=0.8.5",
+  "./ts-map.js?v=0.8.5",
+  "./ts-clipboard.js?v=0.8.5",
+  "./ts-export-notes.js?v=0.8.5",
+  "./ts-export-xlsx.js?v=0.8.5",
+  "./ts-fuel.js?v=0.8.5",
   "../shared/vendor/sheetjs/xlsx.full.min.js",
   "./vendor/leaflet/leaflet.js",
   "./vendor/leaflet/leaflet.css",

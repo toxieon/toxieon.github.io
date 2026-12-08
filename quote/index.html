@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eh0ifTXWirIHIsHYM6XRkDfp09bxy7XviyaOKGiB9gE=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com data: blob:; frame-src https://accounts.google.com/gsi/; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Lb//t08WvfzIC6ae1a2EToAj6xRhjIBR6C0fpPXk0SE=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com data: blob:; frame-src https://accounts.google.com/gsi/; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
 <link rel="icon" type="image/svg+xml" href="/quote/favicon.svg" />
@@ -1158,7 +1158,7 @@ details.cal-job-edit > summary:hover { color: var(--brand); }
 /* =====================================================
    HARD-CODED CONSTANTS
    ===================================================== */
-const APP_VERSION = "0.3.3";   // see quote/VERSIONING.md
+const APP_VERSION = "0.3.4";   // see quote/VERSIONING.md
 document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("app-version"); if (v) v.textContent = "v" + APP_VERSION; });
 
 // Legacy path only (shared/nd-backend.js endpoint empty): prices read straight
@@ -1169,7 +1169,12 @@ const LEGACY_SHEET_ID           = '1uxaEppfmUoC0l1nZXS3rvsvKsysDxH5m1AyBK2biUeE'
 const HARDCODED_BUSINESS_NAME   = 'Neill Data & Security';
 const HARDCODED_BUSINESS_ABN    = '73 761 986 361';
 const HARDCODED_BUSINESS_PHONE  = '0418 912 681';
-const HARDCODED_BUSINESS_EMAIL  = 'brandon.j.neill@gmail.com';
+function defaultBizEmail() {
+  try {
+    const biz = window.ND && ND.config && ND.config.business;
+    return String((biz && biz.email) || (ND.config && ND.config.ownerEmail) || '').trim();
+  } catch (e) { return ''; }
+}
 const HARDCODED_HOME_ADDRESS    = '1/84 Mount Eliza Way, Mount Eliza VIC 3930';
 const LEGACY_APPS_SCRIPT_URL    = 'https://script.google.com/macros/s/AKfycbzkrnzibo7guyNhzWXmjJWNCkyx0j_5aoILnEnBYq4jK0EodqrxIevaSwyRThRqnPxM/exec';
 /* Feature switch (shared/nd-backend.js): a configured endpoint = the Neill Data
@@ -1222,7 +1227,7 @@ async function resolvePriceSheetId() {
 function getBizName()      { return (settings.business.name && settings.business.name.trim())                       || HARDCODED_BUSINESS_NAME   || ''; }
 function getBizAbn()       { return (settings.business.abn && settings.business.abn.trim())                         || HARDCODED_BUSINESS_ABN    || ''; }
 function getBizPhone()     { return (settings.business.phone && settings.business.phone.trim())                     || HARDCODED_BUSINESS_PHONE  || ''; }
-function getBizEmail()     { return (settings.business.email && settings.business.email.trim())                     || HARDCODED_BUSINESS_EMAIL  || ''; }
+function getBizEmail()     { return (settings.business.email && settings.business.email.trim())                     || defaultBizEmail()         || ''; }
 function getHomeAddress()  { return (settings.business.homeAddress && settings.business.homeAddress.trim())         || HARDCODED_HOME_ADDRESS    || ''; }
 function getBackendUrl()   { if (USE_NEW_BACKEND) return ND_ENDPOINT; return (settings.backendUrl && settings.backendUrl.trim()) || LEGACY_APPS_SCRIPT_URL || ''; }
 /* The credential the current session carries: a server session token on the new
@@ -3902,7 +3907,7 @@ function renderSettings() {
   setVal('biz-name',     settings.business.name,        HARDCODED_BUSINESS_NAME);
   setVal('biz-abn',      settings.business.abn,         HARDCODED_BUSINESS_ABN);
   setVal('biz-phone',    settings.business.phone,       HARDCODED_BUSINESS_PHONE);
-  setVal('biz-email',    settings.business.email,       HARDCODED_BUSINESS_EMAIL);
+  setVal('biz-email',    settings.business.email,       defaultBizEmail());
   setVal('home-address', settings.business.homeAddress, HARDCODED_HOME_ADDRESS);
   setVal('sheet-id',     settings.sheetId,              getSheetId());
   loadWatermarkUI();
