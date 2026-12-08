@@ -44,7 +44,7 @@ in the Apps Script editor (Project settings → Script properties) **before** yo
 redeploy after pulling Gate Codes changes; if it is missing, owner-only actions
 fail closed (editors still work).
 
-## Deploy (Brandon, signed in as brandon.j.neill@gmail.com)
+## Deploy (owner, signed in as owner@example.com)
 
 1. https://script.google.com → **New project** → name it **Neill Data Backend**.
 2. Project Settings (gear) → tick **Show "appsscript.json" manifest file**. Replace
@@ -190,7 +190,7 @@ Sign-out in an app ends that device's session (its refresh token is deleted from
 Script Properties). `NDAuth.signOut({ everywhere: true })` also revokes the Google
 grant, which signs that Google account out on every device.
 
-### Setup checklist (Brandon, signed in as brandon.j.neill@gmail.com)
+### Setup checklist (owner, signed in as owner@example.com)
 
 **A. Google Cloud Console** (the project that owns the suite's existing sign-in client,
 project number `418369916603`)

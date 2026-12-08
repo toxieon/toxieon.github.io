@@ -2,6 +2,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const T = require("./ts-time.js");
+const ND = require("../shared/nd-config.js");
+const OWNER_EMAIL = ND.ownerEmail;
 
 test("parseTypedTime accepts the typed formats", () => {
   const cases = { "7:30": "07:30", "730": "07:30", "0730": "07:30", "7.30": "07:30", "15:30": "15:30", "1530": "15:30",
@@ -69,7 +71,7 @@ test("timeline: handles touching a locked entry are disabled", () => {
 
 function brandonState(extra) {
   return Object.assign({
-    settings: { googleEmail: "brandon.j.neill@gmail.com", standardClockOn: "07:00", standardClockOff: "15:30", roundingMin: 30, otThresholdDay: 8 },
+    settings: { googleEmail: OWNER_EMAIL, standardClockOn: "07:00", standardClockOff: "15:30", roundingMin: 30, otThresholdDay: 8 },
     sessions: [
       { session_id: "a", date: "2026-10-06", time_on: "07:47", time_on_rounded: "08:00", time_off_rounded: "15:30" },
       { session_id: "locked", date: "2026-10-06", time_on: "07:47", time_on_rounded: "08:00", time_off_rounded: "15:30", locked: true },
@@ -79,7 +81,7 @@ function brandonState(extra) {
     ],
   }, extra);
 }
-const OPTS = { primaryEmail: "brandon.j.neill@gmail.com", currentWeekStart: "2026-10-05", now: "2026-10-08T05:00:00Z" };
+const OPTS = { primaryEmail: OWNER_EMAIL, currentWeekStart: "2026-10-05", now: "2026-10-08T05:00:00Z" };
 
 test("migration: sets 7:30/3:30 and re-snaps only pending 8:00 entries; locked/submitted/earlier untouched", () => {
   const st = brandonState();

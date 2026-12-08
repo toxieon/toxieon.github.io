@@ -1,4 +1,4 @@
-/* Hub v0.9.4 — registry, not crawler (§5.1). See hub/VERSION.
+/* Hub v0.9.5 — registry, not crawler (§5.1). See hub/VERSION.
  * Apps come from apps.json, generated at build time by hub/build-apps.cjs from
  * each top-level folder's index.html (nd:* meta tags); search is nd-match fuzzy;
  * "Recent jobs" lists the last 5 jobs/plans opened in any suite app, read from
@@ -122,7 +122,8 @@ async function injectOwnerGateCodesTile() {
     NDAuth.init({ clientId: cfg.googleClientId, scopes: cfg.scopes });
     if (!NDAuth.isSignedIn()) await NDAuth.ensureToken().catch(() => {});
     const profile = NDAuth.getProfile();
-    if (!profile || String(profile.email).toLowerCase() !== "brandon.j.neill@gmail.com") return;
+    const ownerEmail = String((window.ND && ND.config && ND.config.ownerEmail) || "").toLowerCase();
+    if (!ownerEmail || !profile || String(profile.email).toLowerCase() !== ownerEmail) return;
     const link = await NDGateCodes.ownerAppLink();
     if (!link || !link.ok || !link.app) return;
     if (apps.some((a) => a.id === link.app.id)) return;

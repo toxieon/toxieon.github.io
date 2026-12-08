@@ -2,7 +2,12 @@ const CONFIG = window.UPLOAD_CONFIG || {};
 const DRIVE_ROOT_NAME = CONFIG.driveRootFolderName || "NeillPlanner";
 const BATCH_FOLDER_NAME = CONFIG.batchFolderName || "Batch";
 const UPLOAD_SHEET_NAME = CONFIG.uploadSheetName || "Upload Log";
-const DESTINATION_OWNER_EMAIL = (CONFIG.destinationOwnerEmail || CONFIG.primaryOwnerEmail || "brandon.j.neill@gmail.com").toLowerCase();
+const DESTINATION_OWNER_EMAIL = String(
+  CONFIG.destinationOwnerEmail ||
+  CONFIG.primaryOwnerEmail ||
+  (window.ND && window.ND.config && window.ND.config.ownerEmail) ||
+  ""
+).toLowerCase();
 const ADDRESS_COUNTRY = CONFIG.addressCountry || "au";
 const VICTORIA_ADDRESS_BOUNDS = { south: -39.25, west: 140.85, north: -33.85, east: 150.1 };
 const GOOGLE_SCOPES = (CONFIG.scopes || ["https://www.googleapis.com/auth/drive", "https://www.googleapis.com/auth/spreadsheets"]).join(" ");

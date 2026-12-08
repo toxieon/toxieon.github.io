@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-06",
-  "count": 247,
+  "generatedAt": "2026-12-08",
+  "count": 248,
   "categories": [
     {
       "id": "1234567890/favicon.svg",
@@ -1927,6 +1927,15 @@
       "source": "Website",
       "category": "Site",
       "subcategory": "Root"
+    },
+    {
+      "id": "pe/favicon.svg",
+      "name": "Favicon",
+      "href": "/pe/favicon.svg",
+      "preview": "/pe/favicon.svg",
+      "source": "pe",
+      "category": "pe",
+      "subcategory": "Favicon"
     },
     {
       "id": "planner/assets/floorplan.svg",

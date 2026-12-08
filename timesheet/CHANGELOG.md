@@ -1,3 +1,5 @@
+## 0.8.5 · 2026-12-08 · owner-email-config · `primaryOwnerEmail` / `primaryUserEmail` come from `shared/nd-config.js` (`ownerEmail`) with no in-page literal; missing config fails closed for primary tab ownership. Service worker timesheet-0.8.5.
+
 ## 0.8.4 · 2026-12-07 · export-weekly-summary-notes · History → Export this week gains a Weekly summary toggle (default on) for the per-site rollup and TOTAL line; travel weekly sections stay on their own toggles. Auto-generated missed clock-off snap notes never appear in text copy/preview or CSV export; user notes still export when Notes is on. Service worker timesheet-0.8.4.
 ## 0.8.3 · 2026-12-06 · export-text-toggles · History → Export this week: travel legs, km, fuel cost and trip counts only appear when the matching toggle is on (all three travel options default off). New toggles — Job site (default on), Day totals (default on), Notes (default off) — tune the plain-text preview and Copy output. Export extras no longer pre-cache travel while estimating costs. Service worker timesheet-0.8.3.
 

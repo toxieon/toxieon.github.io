@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5oVm64sHR0t58lOzyVD0zUIazlMTqpPdwOxr4MhDR3E=' https://accounts.google.com/gsi/client https://apis.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://drive.google.com; font-src 'self' data:; connect-src 'self' https://accounts.google.com/gsi/ https://apis.google.com https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/; frame-src https://accounts.google.com/gsi/ https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com; media-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ESH5Y/WsEetBFSlpZClpiA6+Uvi/i69YgEdtjRFHzR0=' https://accounts.google.com/gsi/client https://apis.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob: https://*.googleusercontent.com https://drive.google.com; font-src 'self' data:; connect-src 'self' https://accounts.google.com/gsi/ https://apis.google.com https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/; frame-src https://accounts.google.com/gsi/ https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com; media-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>Company &middot; Neill Data &amp; Security</title>
 <link rel="icon" href="favicon.svg" />
@@ -83,11 +83,13 @@
   var cfg = (window.ND && ND.config) ? ND.config.forApp("planner") : {};
   var MASTER_ID = cfg.masterSpreadsheetId || "1NmPyp5Ie0afzVS6VXDBSP1M1AX3EX3F7puufE5QaftQ";
   var ROOT_NAME = cfg.driveRootFolderName || "NeillPlanner";
-  var OWNER_EMAIL = (cfg.primaryOwnerEmail || "brandon.j.neill@gmail.com").toLowerCase();
+  var OWNER_EMAIL = String(
+    cfg.primaryOwnerEmail || (window.ND && ND.config && ND.config.ownerEmail) || ""
+  ).toLowerCase();
 
   // Hardcoded super-admin: always full control on any workspace, above Owner,
   // even if a workspace owner tags them as an employee. Not editable in-app.
-  var SUPER_ADMIN = "brandon.j.neill@gmail.com";
+  var SUPER_ADMIN = String((window.ND && ND.config && ND.config.ownerEmail) || cfg.primaryOwnerEmail || "");
 
   var MEMBERS_TAB = "Company Users";
   var MEMBERS_HEADER = ["email", "name", "role", "status", "invited_at", "invited_by"];

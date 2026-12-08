@@ -1,3 +1,5 @@
+## 0.3.4 · 2026-12-08 · owner-email-config · Business email default reads from `shared/nd-config.js` (`business.email` / `ownerEmail`) instead of a hard-coded address. Service worker quote-0.3.4.
+
 ## 0.3.3 · 2026-12-06 · nd-config-maps-key · Maps API key fallback comes from `shared/nd-config.js` (`keys.mapsKey`) instead of a hard-coded constant in this page. Service worker quote-0.3.3.
 
 ## 0.3.2 · 2026-11-30 · prefill-hash-clear · Clear the `#prefill=` hash with `window.history.replaceState` so Quote's `history` array cannot shadow it. Service worker quote-0.3.2
