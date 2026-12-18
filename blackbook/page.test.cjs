@@ -22,6 +22,11 @@ test("versions agree: VERSION, APP_VERSION, data-version, every ?v= query, newes
   assert.match(read("CHANGELOG.md"), new RegExp("^## " + VERSION.replace(/\./g, "\\.") + " · ", "m"));
 });
 
+test("every script parses", () => {
+  const vm = require("node:vm");
+  for (const f of FILES.filter((n) => n.endsWith(".js"))) assert.doesNotThrow(() => new vm.Script(read(f), { filename: f }), f);
+});
+
 test("private page: noindex, own CSP limited to the TipBot host, robots Disallow, not in the sitemap, .nd-private", () => {
   assert.match(HTML, /<meta name="robots" content="noindex,nofollow">/);
   const csp = /Content-Security-Policy" content="([^"]+)"/.exec(HTML)[1];
