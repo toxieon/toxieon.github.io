@@ -10,7 +10,7 @@
  */
 (function (root) {
   "use strict";
-  var APP_VERSION = "0.2.3";
+  var APP_VERSION = "0.2.4";
   var F = root.BBFormat, D = root.BBDates, A = root.BBApi, DEMO = root.BBDemo;
   var esc = F.esc, fmtPrice = F.fmtPrice, ordinal = F.ordinal, initials = F.initials, resultText = F.resultText, resultClass = F.resultClass;
   var isComingSoon = F.isComingSoon, prioOf = F.prioOf, priceInput = F.priceInput, highlight = F.highlight;
@@ -155,7 +155,7 @@
       }).join("") +
       '<hr><a href="#/" data-act="signout" title="Sign out">' + svg("x") + "<span>Sign out</span></a></nav>" +
       '<div class="bb-side-foot">' + DISCLAIMER + "<br>" + HELPLINE + "</div></aside>";
-    var mtop = '<header class="bb-mtop"><span class="iconbtn" aria-hidden="true" style="visibility:hidden"></span><h2>" + esc(title) + "</h2>" +
+    var mtop = '<header class="bb-mtop"><span class="iconbtn" aria-hidden="true" style="visibility:hidden"></span><h2>' + esc(title) + "</h2>" +
       '<a class="iconbtn" href="#/add" aria-label="Add horse">' + svg("plus") + "</a></header>";
     var tabs = [
       ["#/", "book", "Black Book", "list"],
