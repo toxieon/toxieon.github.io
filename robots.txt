@@ -3,5 +3,6 @@ Allow: /
 Disallow: /timesheetlive/
 Disallow: /blackbook/
 Disallow: /models/
+Disallow: /nfl-predictor/
 
 Sitemap: https://neilldata.com/sitemap.xml

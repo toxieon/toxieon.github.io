@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0A0F1F">
+<title>TD Predictor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app" aria-live="polite">
+
+  <section id="s-login" class="screen center" hidden>
+    <form class="card" id="login-form" autocomplete="off">
+      <div class="kicker">NEILL DATA · PRIVATE</div>
+      <h1 class="display">Anytime TD<br>Predictor</h1>
+      <p class="muted">Pick who you think scores in each game. We track how often you're right.</p>
+      <label class="field">Password
+        <input id="pw" type="password" inputmode="numeric" autocomplete="off" required>
+      </label>
+      <p id="login-err" class="err" hidden>That's not it. Try again.</p>
+      <button class="btn gold" type="submit">Kick off</button>
+    </form>
+  </section>
+
+  <section id="s-start" class="screen center" hidden>
+    <div class="card">
+      <div class="kicker">STEP 1</div>
+      <h1 class="display">Where do we<br>start?</h1>
+      <p class="muted">Pick the first day. You'll go through every game from that day onward, oldest first.</p>
+      <label class="field">Start date
+        <input id="start-date" type="date">
+      </label>
+      <div class="chips">
+        <button class="chip" type="button" id="p-month">1 month ago</button>
+        <button class="chip" type="button" id="p-season">Season start</button>
+      </div>
+      <p id="start-count" class="muted"></p>
+      <button class="btn gold" id="start-go" type="button">Start picking</button>
+    </div>
+  </section>
+
+  <section id="s-game" class="game" hidden>
+    <div class="topbar" id="topbar"></div>
+    <header class="head">
+      <div class="logo-wrap" id="logo-a"></div>
+      <div class="title">
+        <div class="kicker" id="g-kicker"></div>
+        <div class="matchup display" id="g-match"></div>
+        <div class="sub muted">Who scores a TD? Pick as many as you like. One per game is the tip.</div>
+      </div>
+      <div class="logo-wrap" id="logo-h"></div>
+    </header>
+    <main class="lists">
+      <div class="col" id="col-a" role="list"></div>
+      <div class="col" id="col-h" role="list"></div>
+    </main>
+    <footer class="foot">
+      <div class="progress"><span id="bar"></span></div>
+      <div class="actions">
+        <button class="btn ghost" id="b-back" type="button" aria-label="Previous game">←</button>
+        <button class="btn ghost" id="b-done" type="button">Done</button>
+        <button class="btn gold grow" id="b-next" type="button">Next game →</button>
+      </div>
+      <div class="meta"><span id="m-count"></span><span id="m-save"></span></div>
+    </footer>
+  </section>
+
+  <div id="modal" class="modal" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="m-title">
+      <h2 class="display" id="m-title">Finish and lock in?</h2>
+      <p class="muted">There's no going back. Your picks are saved and this site shuts down for good.</p>
+      <div class="row-btns">
+        <button class="btn ghost" id="m-no" type="button">Keep picking</button>
+        <button class="btn green" id="m-yes" type="button">Yes, I'm done</button>
+      </div>
+    </div>
+  </div>
+
+  <section id="s-closed" class="screen center" hidden>
+    <div class="card centered">
+      <div class="tick" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#04210F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></div>
+      <h1 class="display">Picks locked in</h1>
+      <p class="muted">Thanks. This page is now closed.</p>
+    </div>
+  </section>
+
+</div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

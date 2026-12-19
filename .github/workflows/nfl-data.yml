@@ -1,0 +1,36 @@
+name: NFL data
+
+# Builds nfl-predictor/data/*.json from ESPN's public JSON (the sandbox can't reach ESPN; GitHub runners can).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 19 * * *'   # daily, picks up newly finished games
+  push:
+    paths:
+      - 'nfl-predictor/build/**'
+      - '.github/workflows/nfl-data.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nfl-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: node --test nfl-predictor/build/lib.test.cjs
+      - run: node nfl-predictor/build/build-data.cjs --from 2026-09-01
+      - name: Commit data if changed
+        run: |
+          git config user.name "nfl-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add nfl-predictor/data
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "chore(nfl-predictor): refresh game data" && git push; fi
