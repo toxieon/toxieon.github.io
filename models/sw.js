@@ -1,23 +1,23 @@
 /* Offline shell — owner stats UI only (live fetch when online). */
-const CACHE_VERSION = "models-0.11.0";
+const CACHE_VERSION = "models-0.11.1";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
-  "./handoff.js?v=0.11.0",
-  "./styles.css?v=0.11.0",
-  "./config.js?v=0.11.0",
-  "./api.js?v=0.11.0",
-  "./normalise.js?v=0.11.0",
-  "./calendar.js?v=0.11.0",
-  "./dates.js?v=0.11.0",
-  "./format.js?v=0.11.0",
-  "./bestpick.js?v=0.11.0",
-  "./hybrid.js?v=0.11.0",
-  "./pubsheet.js?v=0.11.0",
-  "./disagree.js?v=0.11.0",
-  "./nfltd.js?v=0.11.0",
-  "./demo.js?v=0.11.0",
-  "./app.js?v=0.11.0",
+  "./handoff.js?v=0.11.1",
+  "./styles.css?v=0.11.1",
+  "./config.js?v=0.11.1",
+  "./api.js?v=0.11.1",
+  "./normalise.js?v=0.11.1",
+  "./calendar.js?v=0.11.1",
+  "./dates.js?v=0.11.1",
+  "./format.js?v=0.11.1",
+  "./bestpick.js?v=0.11.1",
+  "./hybrid.js?v=0.11.1",
+  "./pubsheet.js?v=0.11.1",
+  "./disagree.js?v=0.11.1",
+  "./nfltd.js?v=0.11.1",
+  "./demo.js?v=0.11.1",
+  "./app.js?v=0.11.1",
   "./manifest.json",
   "./favicon.svg",
   "../shared/nd-pwa.js",
@@ -50,6 +50,17 @@ self.addEventListener("fetch", (event) => {
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req).catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
+  if (new URL(req.url).pathname.includes("/data/")) {
+    // Graded snapshots change when new picks are regraded: network first, cached copy only when offline.
+    event.respondWith(
+      fetch(req).then((res) => {
+        const clone = res.clone();
+        caches.open(CACHE_VERSION).then((c) => c.put(req, clone)).catch(() => null);
+        return res;
+      }).catch(() => caches.match(req))
     );
     return;
   }

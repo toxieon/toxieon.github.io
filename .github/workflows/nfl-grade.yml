@@ -1,0 +1,41 @@
+name: NFL TD picks grade
+
+# Regrades the TD Predictor picks against the latest results and refreshes models/data/nfl-td-picks.json,
+# which the Models page "NFL TD picks" tab reads. Picks come from the two published tabs of the "NFL TD Picks" Sheet
+# (URLs in nfl-predictor/data/sources.json). Runs an hour after the nfl-data job so new results are in.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 20 * * *'
+  push:
+    paths:
+      - 'nfl-predictor/data/sources.json'
+      - 'nfl-predictor/build/grade-picks.cjs'
+      - '.github/workflows/nfl-grade.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nfl-grade
+  cancel-in-progress: false
+
+jobs:
+  grade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+      - run: node --test nfl-predictor/build/grade-picks.test.cjs models/nfltd.test.cjs
+      - run: node nfl-predictor/build/grade-picks.cjs --from-sources
+      - name: Commit snapshot if changed
+        run: |
+          git config user.name "nfl-data-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add models/data/nfl-td-picks.json
+          if git diff --cached --quiet; then echo "no changes"; else git commit -m "chore(models): refresh NFL TD picks" && git pull --rebase -q origin main && git push; fi

@@ -33,3 +33,9 @@ test("grades picks, base rate by position in that game, lists scorers and keeps 
   assert.deepEqual(g.scorers.map((s) => [s.n, s.td]), [["RB Two", 2], ["QB One", 1]]);
   assert.deepEqual(out.games.find((x) => x.id === "10").picks, []);
 });
+
+test("checkCsv rejects an error page or the wrong tab", () => {
+  assert.throws(() => G.checkCsv("<!DOCTYPE html><html>", ["game_id"], "Picks tab"), /missing column/);
+  assert.throws(() => G.checkCsv("game_id,date\n1,2", ["game_id", "player_id"], "Picks tab"), /player_id/);
+  assert.equal(G.checkCsv("saved_at,game_id,player_id,picked\n", ["game_id", "player_id", "picked"], "x").length > 0, true);
+});
