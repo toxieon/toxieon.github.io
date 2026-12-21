@@ -925,3 +925,41 @@ tr.reconstructed td:first-child {
 .dg-wname .dg-num { font-size: 0.78rem; }
 .dg-wnums { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .dg-wnote { flex-basis: 100%; font-size: 0.72rem; }
+
+/* NFL TD picks tab (0.11.0): hits and misses, not units. Calendar cells show net, record and games. */
+#nfl-grid .cal-day.bp-day { min-height: 68px; }
+.nfl-net { font-size: 1rem; line-height: 1.1; }
+.nfl-rec, .nfl-games { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nfl-games { font-size: 0.56rem; }
+.bp-day.bp-void .nfl-net { color: var(--muted); }
+.nfl-insights h3 { margin: 14px 0 6px; font-size: 0.82rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.nfl-callouts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 4px; }
+.nfl-callout { font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.nfl-callout.pos { color: var(--win); }
+.nfl-callout.neg { color: var(--loss); }
+.nfl-table td, .nfl-table th { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nfl-table td.pos { color: var(--win); }
+.nfl-table td.neg { color: var(--loss); }
+.nfl-game { padding: 10px; }
+.nfl-matchup { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin-bottom: 8px; }
+.nfl-team { display: inline-flex; align-items: center; gap: 6px; }
+.nfl-kick { margin-left: auto; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.nfl-logo { flex: 0 0 36px; width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; }
+.nfl-logo img { display: block; width: 36px; height: 36px; object-fit: contain; }
+.nfl-logo-fallback { border-radius: 50%; background: var(--card-2); font-size: 0.66rem; font-weight: 800; color: var(--muted); }
+.nfl-picks { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.nfl-pick { display: grid; grid-template-columns: 22px 1fr auto; grid-template-areas: "mark name res" "mark meta res"; align-items: center; column-gap: 8px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 10px; }
+.nfl-mark { grid-area: mark; font-weight: 800; font-size: 1.05rem; text-align: center; }
+.nfl-pname { grid-area: name; font-weight: 600; overflow-wrap: anywhere; }
+.nfl-pmeta { grid-area: meta; font-size: 0.76rem; }
+.nfl-res { grid-area: res; font-weight: 700; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.nfl-hit { background: rgba(143, 217, 168, 0.12); border-color: rgba(143, 217, 168, 0.5); }
+.nfl-hit .nfl-mark, .nfl-hit .nfl-res { color: var(--win); }
+.nfl-miss { background: rgba(240, 160, 160, 0.08); border-color: rgba(240, 160, 160, 0.4); }
+.nfl-miss .nfl-mark, .nfl-miss .nfl-res { color: var(--loss); }
+.nfl-skip { margin: 0; font-size: 0.85rem; }
+.nfl-scorers { margin: 8px 0 0; font-size: 0.8rem; line-height: 1.35; }
+@media (max-width: 420px) {
+  .nfl-net { font-size: 0.82rem; }
+  .nfl-games { display: none; }
+}

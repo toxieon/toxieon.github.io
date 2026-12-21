@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "0.10.2";
+  const APP_VERSION = "0.11.0";
   const CFG = window.ND_MODELS_CONFIG;
   const N = window.NDModelsNormalise;
   const DEMO = window.NDModelsDemo;
@@ -14,6 +14,7 @@
   const HY = window.NDModelsHybrid;
   const PS = window.NDModelsPubsheet;
   const DG = window.NDModelsDisagree;
+  const NFL = window.NDModelsNflTd;
 
   const UNAVAILABLE_MSG = "Model stats aren't live yet. Check back after the next TipBot update.";
   const NOT_CONFIGURED_MSG = "Model stats aren't set up on TipBot yet. Check back soon.";
@@ -91,6 +92,7 @@
     },
     ps: { loading: false, error: "", days: null, month: "", fetched: false, signinHint: false, warming: false, warmingRetrying: false },
     dg: { loading: false, error: "", days: null, month: "", fetched: false, signinHint: false, warming: false, warmingRetrying: false },
+    nfl: { loading: false, error: "", games: null, days: null, meta: null, month: "", fetched: false },
   };
 
   function isDemoMode() {
@@ -1752,9 +1754,9 @@
     return { from, to };
   }
 
-  /** Switch the signed-in page between Model stats, HorsePicks AI Hybrid, Pub sheet, and Disagree. Every tab but Model stats is fetched only when it is opened. */
+  /** Switch the signed-in page between Model stats, HorsePicks AI Hybrid, Pub sheet, Disagree and NFL TD picks. Every tab but Model stats is fetched only when it is opened. */
   function setPageTab(tab) {
-    state.pageTab = tab === "hybrid" || tab === "pubsheet" || tab === "disagree" ? tab : "models";
+    state.pageTab = tab === "hybrid" || tab === "pubsheet" || tab === "disagree" || tab === "nfl" ? tab : "models";
     document.querySelectorAll("[data-page-tab]").forEach((btn) => {
       const on = btn.getAttribute("data-page-tab") === state.pageTab;
       btn.classList.toggle("on", on);
@@ -1764,6 +1766,7 @@
     if ($("hybrid-view")) $("hybrid-view").hidden = state.pageTab !== "hybrid";
     if ($("pubsheet-view")) $("pubsheet-view").hidden = state.pageTab !== "pubsheet";
     if ($("disagree-view")) $("disagree-view").hidden = state.pageTab !== "disagree";
+    if ($("nfl-view")) $("nfl-view").hidden = state.pageTab !== "nfl";
     if (state.pageTab === "hybrid") {
       const shouldFetch = !state.hy.loading && !state.hy.fetched;
       if (shouldFetch) loadHybridPicks();
@@ -1776,6 +1779,9 @@
       const shouldFetch = !state.dg.loading && !state.dg.fetched;
       if (shouldFetch) loadDisagreePicks();
       else renderDisagree();
+    } else if (state.pageTab === "nfl") {
+      if (!state.nfl.loading && !state.nfl.fetched) loadNflPicks();
+      else renderNfl();
     }
   }
 
@@ -2933,6 +2939,359 @@
     });
   }
 
+  /* ---------- NFL TD picks tab (lazy; a static graded snapshot, no TipBot request) ---------- */
+
+  async function loadNflPicks() {
+    if (!NFL) return;
+    state.nfl.loading = true;
+    state.nfl.error = "";
+    renderNfl();
+    try {
+      const res = await API.requestStaticJson("data/nfl-td-picks.json?v=" + APP_VERSION);
+      if (!res.ok) throw new Error(res.status === 404 ? "NFL picks not available yet." : "Couldn't load NFL picks (" + res.status + ").");
+      const raw = res.data;
+      state.nfl.games = NFL.adaptPayload(raw);
+      state.nfl.meta = { source: raw.source || "", graded_at: raw.graded_at || "" };
+      state.nfl.days = NFL.byDay(state.nfl.games);
+      state.nfl.fetched = true;
+    } catch (e) {
+      state.nfl.error = e && e.message ? e.message : "Couldn't load NFL picks.";
+    } finally {
+      state.nfl.loading = false;
+      renderNfl();
+    }
+  }
+
+  function renderNfl() {
+    if (!$("nfl-section")) return;
+    $("nfl-load").hidden = !state.nfl.loading;
+    $("nfl-error").hidden = !state.nfl.error || state.nfl.loading;
+    $("nfl-error-text").textContent = state.nfl.error || "";
+    const has = !!state.nfl.games && !state.nfl.error && !state.nfl.loading;
+    $("nfl-body").hidden = !has;
+    if (!has) return;
+    renderNflTotals();
+    renderNflInsights();
+    renderNflCalendar();
+    const m = state.nfl.meta || {};
+    $("nfl-source").textContent =
+      (m.source ? "From the " + m.source : "From the TD Predictor") +
+      (m.graded_at ? ", graded " + shortDate(m.graded_at.slice(0, 10)) : "") +
+      ". Days are US game days; kickoffs show in Melbourne time.";
+  }
+
+  const fmtNet = (n) => (n > 0 ? "+" + n : n < 0 ? "\u2212" + Math.abs(n) : "0");
+  const fmtRec = (t) => t.hits + "\u2013" + t.misses;
+
+  function renderNflTotals() {
+    const t = NFL.computeTotals(state.nfl.games);
+    const host = $("nfl-totals");
+    host.replaceChildren();
+    const edge = t.edge_hits;
+    host.append(
+      dgGroup("Picks", [
+        summaryTile("Hits \u2013 misses", fmtRec(t)),
+        summaryTile("Net", fmtNet(t.net), plClass(t.net)),
+        summaryTile("Strike rate", fmtPct(t.strike_pct)),
+        summaryTile("Scored 2+ TDs", String(t.multi_td)),
+      ]),
+      dgGroup("Against chance", [
+        summaryTile("By chance", t.expected_pct == null ? "\u2014" : fmtPct(t.expected_pct)),
+        summaryTile("Expected hits", t.expected_hits == null ? "\u2014" : fmt(t.expected_hits, 1)),
+        summaryTile("Hits above chance", edge == null ? "\u2014" : (edge >= 0 ? "+" : "\u2212") + fmt(Math.abs(edge), 1), plClass(edge)),
+      ]),
+      dgGroup("Games", [
+        summaryTile("Went through", String(t.games_seen)),
+        summaryTile("Picked \u00b7 skipped", t.games_picked + " \u00b7 " + t.games_skipped),
+        summaryTile("Games with a hit", t.games_with_hit + (t.game_hit_pct == null ? "" : " \u00b7 " + fmtPct(t.game_hit_pct))),
+        summaryTile("Picks per game", t.picks_per_game == null ? "\u2014" : fmt(t.picks_per_game, 2)),
+      ])
+    );
+  }
+
+  function nflTable(head, rows) {
+    const wrap = document.createElement("div");
+    wrap.className = "ladder-table-wrap";
+    const table = document.createElement("table");
+    table.className = "breakdown-table nfl-table";
+    const thead = document.createElement("thead");
+    const tr = document.createElement("tr");
+    head.forEach((h) => {
+      const th = document.createElement("th");
+      th.textContent = h;
+      tr.appendChild(th);
+    });
+    thead.appendChild(tr);
+    const tbody = document.createElement("tbody");
+    rows.forEach((cells) => {
+      const r = document.createElement("tr");
+      cells.forEach((c) => {
+        const td = document.createElement("td");
+        if (c && typeof c === "object") {
+          td.textContent = c.text;
+          if (c.cls) td.className = c.cls;
+        } else td.textContent = c;
+        r.appendChild(td);
+      });
+      tbody.appendChild(r);
+    });
+    table.append(thead, tbody);
+    wrap.appendChild(table);
+    return wrap;
+  }
+
+  function nflRow(label, t) {
+    const vs = t.strike_pct != null && t.expected_pct != null ? Math.round((t.strike_pct - t.expected_pct) * 10) / 10 : null;
+    return [
+      label,
+      String(t.picks),
+      fmtRec(t),
+      { text: fmtNet(t.net), cls: plClass(t.net) },
+      fmtPct(t.strike_pct),
+      fmtPct(t.expected_pct),
+      { text: vs == null ? "\u2014" : (vs >= 0 ? "+" : "\u2212") + fmt(Math.abs(vs), 1) + " pts", cls: plClass(vs) },
+    ];
+  }
+
+  function renderNflInsights() {
+    const host = $("nfl-insights");
+    host.replaceChildren();
+    const games = state.nfl.games;
+    const t = NFL.computeTotals(games);
+    const head = ["", "Picks", "Hit\u2013miss", "Net", "Strike", "By chance", "Edge"];
+    const days = state.nfl.days || [];
+    const bw = NFL.bestWorst(days);
+    if (bw.best && bw.worst) {
+      const p = document.createElement("p");
+      p.className = "stats-row nfl-callouts";
+      const mk = (label, d) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn btn-ghost nfl-callout " + (d.net > 0 ? "pos" : d.net < 0 ? "neg" : "");
+        b.textContent = label + ": " + shortDate(d.date) + " " + fmtRec(d) + " (" + fmtNet(d.net) + ")";
+        b.addEventListener("click", () => openNflDay(d.date));
+        return b;
+      };
+      p.append(mk("Best day", bw.best), mk("Worst day", bw.worst));
+      host.appendChild(p);
+    }
+    const h1 = document.createElement("h3");
+    h1.textContent = "By position";
+    host.append(h1, nflTable(head, NFL.byPosition(games).map((r) => nflRow(r.pos, r))));
+    const h2 = document.createElement("h3");
+    h2.textContent = "One pick vs several in a game";
+    host.append(
+      h2,
+      nflTable(head, [nflRow("One pick", t.single_pick), nflRow("Two or more", t.multi_pick)])
+    );
+    const h3 = document.createElement("h3");
+    h3.textContent = "By week";
+    host.append(h3, nflTable(head, NFL.byWeek(games).map((r) => nflRow("Week " + r.week, r))));
+    const note = document.createElement("p");
+    note.className = "hint";
+    note.textContent =
+      "By chance is the share of players at that position, in the same game, who scored: what you'd hit picking at random from everyone who touched the ball.";
+    host.appendChild(note);
+  }
+
+  function nflDayMap() {
+    return new Map((state.nfl.days || []).map((d) => [d.date, d]));
+  }
+
+  function renderNflCalendar() {
+    const days = state.nfl.days || [];
+    const span = NFL.dataRange(days);
+    const from = span.from || DATES.todayMelbourneIso();
+    const to = span.to || from;
+    const ym = state.nfl.month || to.slice(0, 7);
+    state.nfl.month = ym;
+    $("nfl-month-label").textContent = monthTitle(ym);
+    $("nfl-prev").disabled = !CAL.monthOverlapsRange(CAL.ymAdd(ym, -1), from, to);
+    $("nfl-next").disabled = !CAL.monthOverlapsRange(CAL.ymAdd(ym, 1), from, to);
+    const map = nflDayMap();
+    const grid = $("nfl-grid");
+    grid.replaceChildren();
+    ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].forEach((d) => {
+      const h = document.createElement("div");
+      h.className = "cal-dow";
+      h.textContent = d;
+      grid.appendChild(h);
+    });
+    CAL.buildMonthGrid(ym).forEach((iso) => {
+      const cell = document.createElement("button");
+      cell.type = "button";
+      cell.className = "cal-day bp-day nfl-day";
+      if (!iso) {
+        cell.classList.add("cal-pad");
+        cell.disabled = true;
+        cell.tabIndex = -1;
+        grid.appendChild(cell);
+        return;
+      }
+      const num = document.createElement("span");
+      num.className = "cal-num";
+      num.textContent = iso.slice(8, 10).replace(/^0/, "");
+      cell.appendChild(num);
+      const day = map.get(iso);
+      if (day) {
+        cell.classList.add("cal-has-data", NFL.dayTone(day));
+        const graded = day.hits + day.misses;
+        const net = document.createElement("span");
+        net.className = "hy-pl nfl-net";
+        net.textContent = graded ? fmtNet(day.net) : day.picks ? "pend" : "\u2013";
+        const rec = document.createElement("span");
+        rec.className = "nfl-rec muted";
+        rec.textContent = graded ? fmtRec(day) : "no pick";
+        const gm = document.createElement("span");
+        gm.className = "nfl-games muted";
+        gm.textContent = day.games.length + (day.games.length === 1 ? " game" : " games");
+        cell.append(net, rec, gm);
+        cell.title = shortDate(iso) + " \u00b7 " + fmtRec(day) + " \u00b7 " + day.games.length + " games";
+        cell.addEventListener("click", () => openNflDay(iso));
+      } else {
+        if (!CAL.dateInRange(iso, from, to)) cell.classList.add("cal-out");
+        cell.disabled = true;
+      }
+      grid.appendChild(cell);
+    });
+  }
+
+  function openNflDay(date) {
+    const ym = String(date).slice(0, 7);
+    if (state.nfl.month !== ym) {
+      state.nfl.month = ym;
+      renderNflCalendar();
+    }
+    const day = nflDayMap().get(date);
+    $("day-sheet-title").textContent = "NFL TD picks \u00b7 " + shortDate(date);
+    const body = $("day-sheet-body");
+    body.replaceChildren();
+    if (!day) {
+      const p = document.createElement("p");
+      p.className = "muted";
+      p.textContent = "No games this day.";
+      body.appendChild(p);
+    } else {
+      const sum = document.createElement("p");
+      sum.className = "stats-row bp-line";
+      const l = document.createElement("span");
+      l.className = "muted";
+      l.textContent = day.games.length + (day.games.length === 1 ? " game" : " games") + " \u00b7 hits\u2013misses ";
+      const v = document.createElement("strong");
+      v.className = plClass(day.net);
+      v.textContent = fmtRec(day) + " (" + fmtNet(day.net) + ")";
+      sum.append(l, v);
+      body.appendChild(sum);
+      day.games.forEach((g) => body.appendChild(nflGameCard(g)));
+    }
+    $("day-sheet").hidden = false;
+    document.body.classList.add("sheet-open");
+  }
+
+  function nflLogo(t) {
+    const box = document.createElement("span");
+    box.className = "nfl-logo";
+    const fallback = () => {
+      box.replaceChildren();
+      box.textContent = t.ab || "?";
+      box.classList.add("nfl-logo-fallback");
+    };
+    if (t.logo && /^https:\/\/a\.espncdn\.com\//.test(t.logo)) {
+      const img = document.createElement("img");
+      img.src = t.logo;
+      img.alt = "";
+      img.width = 36;
+      img.height = 36;
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.addEventListener("error", fallback);
+      box.appendChild(img);
+    } else fallback();
+    return box;
+  }
+
+  function nflKick(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return "";
+    return new Intl.DateTimeFormat("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "Australia/Melbourne" }).format(d);
+  }
+
+  function nflGameCard(g) {
+    const card = document.createElement("div");
+    card.className = "day-model card nfl-game";
+    const head = document.createElement("div");
+    head.className = "nfl-matchup";
+    const mk = (t) => {
+      const s = document.createElement("span");
+      s.className = "nfl-team";
+      const n = document.createElement("strong");
+      n.textContent = t.ab || "";
+      s.append(nflLogo(t), n);
+      return s;
+    };
+    const at = document.createElement("span");
+    at.className = "muted";
+    at.textContent = "@";
+    const kick = document.createElement("span");
+    kick.className = "muted nfl-kick";
+    kick.textContent = (g.week ? "Wk " + g.week + " \u00b7 " : "") + nflKick(g.kickoff);
+    head.append(mk(g.away), at, mk(g.home), kick);
+    card.appendChild(head);
+    if (!g.picks.length) {
+      const p = document.createElement("p");
+      p.className = "muted nfl-skip";
+      p.textContent = "No pick (went through this game and skipped it).";
+      card.appendChild(p);
+    } else {
+      const ul = document.createElement("ul");
+      ul.className = "nfl-picks";
+      g.picks.forEach((p) => {
+        const li = document.createElement("li");
+        const o = NFL.pickOutcome(p);
+        li.className = "nfl-pick nfl-" + o;
+        const mark = document.createElement("span");
+        mark.className = "nfl-mark";
+        mark.textContent = o === "hit" ? "\u2713" : o === "miss" ? "\u2717" : "\u2026";
+        const name = document.createElement("span");
+        name.className = "nfl-pname";
+        name.textContent = p.n + (p.j ? " #" + p.j : "");
+        const meta = document.createElement("span");
+        meta.className = "muted nfl-pmeta";
+        meta.textContent = [p.t, p.p].filter(Boolean).join(" \u00b7 ");
+        const res = document.createElement("span");
+        res.className = "nfl-res";
+        res.textContent = o === "hit" ? (p.td > 1 ? p.td + " TDs" : "TD") : o === "miss" ? "No TD" : "Pending";
+        li.append(mark, name, meta, res);
+        ul.appendChild(li);
+      });
+      card.appendChild(ul);
+    }
+    const others = (g.scorers || []).filter((s) => !g.picks.some((p) => p.id === String(s.id)));
+    if (g.graded) {
+      const sc = document.createElement("p");
+      sc.className = "muted nfl-scorers";
+      sc.textContent = others.length
+        ? (g.picks.length ? "Also scored: " : "Scored: ") +
+          others.map((s) => s.n + (s.td > 1 ? " \u00d7" + s.td : "") + (s.t ? " (" + s.t + ")" : "")).join(", ")
+        : g.picks.length ? "Nobody else scored." : "No non-passing TDs.";
+      card.appendChild(sc);
+    }
+    return card;
+  }
+
+  function bindNflEvents() {
+    if (!$("nfl-section")) return;
+    $("nfl-prev").addEventListener("click", () => {
+      state.nfl.month = CAL.ymAdd(state.nfl.month, -1);
+      renderNflCalendar();
+    });
+    $("nfl-next").addEventListener("click", () => {
+      state.nfl.month = CAL.ymAdd(state.nfl.month, 1);
+      renderNflCalendar();
+    });
+    $("nfl-retry").addEventListener("click", () => loadNflPicks());
+  }
+
   function bindHybridEvents() {
     if (!$("hybrid-section")) return;
     document.querySelectorAll("[data-page-tab]").forEach((btn) => {
@@ -2977,6 +3336,7 @@
     bindHybridEvents();
     bindPubsheetEvents();
     bindDisagreeEvents();
+    bindNflEvents();
     const H = window.NDModelsHandoff;
     const authError = H && H.getAuthError ? H.getAuthError() : "";
     if (authError) state.gateMessage = API.describeAuthError(authError);
@@ -3021,7 +3381,7 @@
       syncRangeInputs();
       loadBestPicks(); // own request; a model-stats failure never blanks it
       applyAllTime();
-      if (state.pageTab === "hybrid" || state.pageTab === "pubsheet" || state.pageTab === "disagree") setPageTab(state.pageTab);
+      if (state.pageTab === "hybrid" || state.pageTab === "pubsheet" || state.pageTab === "disagree" || state.pageTab === "nfl") setPageTab(state.pageTab);
     }
   }
 

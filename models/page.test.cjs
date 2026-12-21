@@ -268,7 +268,7 @@ test("pub sheet range starts 5 Nov 2026; load uses requestHybridPicks, always cl
 
 test("Disagree is a lazy signed-in tab after Pub sheet with its own endpoint, adapter, retry and state", () => {
   const tabs = [...HTML.matchAll(/data-page-tab="(\w+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(tabs)], ["models", "hybrid", "pubsheet", "disagree"]);
+  assert.deepEqual([...new Set(tabs)], ["models", "hybrid", "pubsheet", "disagree", "nfl"]);
   assert.match(HTML, /data-page-tab="disagree"[^>]*>Disagree \(vs HorsePicks\)</);
   assert.match(HTML, /id="disagree-view"/);
   assert.match(HTML, /id="disagree-section"/);
@@ -327,12 +327,12 @@ test("Disagree silks card: green for ours, red for HorsePicks, with text labels,
   assert.doesNotMatch(read("sw.js"), /pricekinetics/);
 });
 
-test("CSP: the only new origin is the racing feed's silk host, for images only", () => {
+test("CSP: the only new origins are the racing feed's silk host and ESPN's logo host, for images only", () => {
   const csp = /Content-Security-Policy" content="([^"]+)"/.exec(HTML)[1];
-  assert.match(csp, /img-src 'self' data: https:\/\/cdn\.prod\.pricekinetics\.com;/);
+  assert.match(csp, /img-src 'self' data: https:\/\/cdn\.prod\.pricekinetics\.com https:\/\/a\.espncdn\.com;/);
   assert.match(csp, /connect-src 'self' https:\/\/afl-tipster-bot\.onrender\.com;/);
   assert.match(csp, /script-src 'self';/);
-  assert.equal([...csp.matchAll(/https:\/\/[a-z0-9.-]+/g)].map((m) => m[0]).sort().join(), "https://afl-tipster-bot.onrender.com,https://cdn.prod.pricekinetics.com");
+  assert.equal([...csp.matchAll(/https:\/\/[a-z0-9.-]+/g)].map((m) => m[0]).sort().join(), "https://a.espncdn.com,https://afl-tipster-bot.onrender.com,https://cdn.prod.pricekinetics.com");
 });
 
 test("Disagree sheet: void shows as Void, jump time is formatted in Melbourne time, empty silks use the initial, hp runner number shown", () => {
@@ -362,4 +362,14 @@ test("Winner card: neutral, sits after the pick cards and before the favourite a
   const block = /\.dg-winner \{[^}]*\}/.exec(css)[0];
   assert.doesNotMatch(block, /#34d399|#f87171|var\(--win\)|var\(--loss\)/);
   assert.match(block, /var\(--card-2\)/);
+});
+
+test("NFL TD picks is a lazy tab after Disagree that reads the same-origin graded snapshot", () => {
+  const tabs = [...HTML.matchAll(/data-page-tab="([a-z]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tabs.slice(-2), ["disagree", "nfl"]);
+  const app = read("app.js");
+  assert.match(app, /API\.requestStaticJson\("data\/nfl-td-picks\.json\?v=" \+ APP_VERSION\)/);
+  assert.match(app, /state\.pageTab === "nfl"[\s\S]*loadNflPicks\(\)/);
+  assert.ok(fs.existsSync(path.join(dir, "data", "nfl-td-picks.json")));
+  assert.match(read("sw.js"), /"\.\/nfltd\.js\?v=/);
 });

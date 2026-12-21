@@ -344,6 +344,13 @@
     return { status: 0, data: {}, kind: "error", cached: false };
   }
 
+  /** Same-origin static JSON (e.g. the NFL TD picks snapshot). No token is sent. Resolves {ok, status, data}. */
+  async function requestStaticJson(path) {
+    const res = await fetch(path, { method: "GET", credentials: "omit", cache: "no-cache" });
+    if (!res.ok) return { ok: false, status: res.status, data: null };
+    return { ok: true, status: res.status, data: await res.json() };
+  }
+
   return {
     API_BASE, TOKEN_KEY, FALLBACK_TOKEN_KEYS, CANONICAL_RETURN, RETURN_ORIGINS,
     returnToUrl, loginUrl, exchangeCode, exchangeAndStore, describeAuthError,
@@ -351,5 +358,6 @@
     STATS_PATH, CACHE_TTL_MS, classifyStats, requestModelStats, clearStatsCache,
     BEST_PICKS_PATH, buildBestPicksUrl, HYBRID_PICKS_PATH, buildHybridPicksUrl, PUBSHEET_PICKS_PATH, buildPubsheetPicksUrl, DISAGREE_PICKS_PATH, buildDisagreePicksUrl, retryDelayMs, RETRY_AFTER_CAP_S,
     requestHybridPicks, describeHybridError, HYBRID_TIMEOUT_MS, HYBRID_DB_BUSY_RETRIES,
+    requestStaticJson,
   };
 });
