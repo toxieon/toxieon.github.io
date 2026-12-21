@@ -33,6 +33,21 @@ jobs:
           node-version: lts/*
       - run: node --test nfl-predictor/build/grade-picks.test.cjs models/nfltd.test.cjs
       - run: node nfl-predictor/build/grade-picks.cjs --from-sources
+      - name: Send snapshot to TipBot (private copy)
+        # Skipped until TIPBOT_INGEST_KEY and TD_PICKS_USER_ID are set as repository secrets.
+        env:
+          TIPBOT_INGEST_KEY: ${{ secrets.TIPBOT_INGEST_KEY }}
+          TD_PICKS_USER_ID: ${{ secrets.TD_PICKS_USER_ID }}
+        run: |
+          if [ -z "$TIPBOT_INGEST_KEY" ] || [ -z "$TD_PICKS_USER_ID" ]; then echo "ingest secrets not set; skipping"; exit 0; fi
+          node -e '
+            const fs=require("fs");
+            const snapshot=JSON.parse(fs.readFileSync("models/data/nfl-td-picks.json","utf8"));
+            fs.writeFileSync("/tmp/ingest.json",JSON.stringify({feature:"td_picks",user_id:process.env.TD_PICKS_USER_ID,snapshot}));'
+          code=$(curl -sS -o /tmp/ingest.out -w '%{http_code}' -X POST https://afl-tipster-bot.onrender.com/api/ingest/user-data \
+            -H "Content-Type: application/json" -H "X-Ingest-Key: $TIPBOT_INGEST_KEY" --data-binary @/tmp/ingest.json || true)
+          echo "TipBot ingest: HTTP $code"; cat /tmp/ingest.out; echo
+          [ "$code" = "200" ] || [ "$code" = "409" ] || exit 1
       - name: Commit snapshot if changed
         run: |
           git config user.name "nfl-data-bot"

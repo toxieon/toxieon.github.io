@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "0.11.1";
+  const APP_VERSION = "0.11.2";
   const CFG = window.ND_MODELS_CONFIG;
   const N = window.NDModelsNormalise;
   const DEMO = window.NDModelsDemo;
@@ -2947,7 +2947,11 @@
     state.nfl.error = "";
     renderNfl();
     try {
-      const res = await API.requestStaticJson("data/nfl-td-picks.json?v=" + APP_VERSION);
+      // Prefer the private copy in TipBot (owner only); until it exists there, fall back to the static snapshot.
+      let res = await API.requestOwnerUserData("td_picks", getToken());
+      if (!(res.ok && res.data && Array.isArray(res.data.games) && res.data.games.length)) {
+        res = await API.requestStaticJson("data/nfl-td-picks.json?v=" + APP_VERSION);
+      }
       if (!res.ok) throw new Error(res.status === 404 ? "NFL picks not available yet." : "Couldn't load NFL picks (" + res.status + ").");
       const raw = res.data;
       state.nfl.games = NFL.adaptPayload(raw);

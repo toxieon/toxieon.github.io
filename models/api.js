@@ -351,7 +351,22 @@
     return { ok: true, status: res.status, data: await res.json() };
   }
 
+  /** Owner-only stored snapshot from TipBot (GET /api/owner/user-data). Anyone else gets a 404 here. Resolves {ok, status, data}. */
+  async function requestOwnerUserData(feature, token) {
+    if (!token) return { ok: false, status: 401, data: null };
+    try {
+      const r = await fetch(API_BASE + "/api/owner/user-data?feature=" + encodeURIComponent(feature), {
+        method: "GET", headers: { Authorization: "Bearer " + token }, credentials: "omit", cache: "no-store",
+      });
+      if (!r.ok) return { ok: false, status: r.status, data: null };
+      return { ok: true, status: r.status, data: await r.json() };
+    } catch (e) {
+      return { ok: false, status: 0, data: null };
+    }
+  }
+
   return {
+    requestOwnerUserData,
     API_BASE, TOKEN_KEY, FALLBACK_TOKEN_KEYS, CANONICAL_RETURN, RETURN_ORIGINS,
     returnToUrl, loginUrl, exchangeCode, exchangeAndStore, describeAuthError,
     readToken, saveToken, clearToken, clearPrimaryToken, buildModelStatsUrl, describeApiError,
