@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "0.11.1";
+  const APP_VERSION = "0.12.0";
   const CFG = window.ND_MODELS_CONFIG;
   const N = window.NDModelsNormalise;
   const DEMO = window.NDModelsDemo;
@@ -14,6 +14,7 @@
   const HY = window.NDModelsHybrid;
   const PS = window.NDModelsPubsheet;
   const DG = window.NDModelsDisagree;
+  const PP = window.NDModelsPicksPredictor;
   const NFL = window.NDModelsNflTd;
 
   const UNAVAILABLE_MSG = "Model stats aren't live yet. Check back after the next TipBot update.";
@@ -37,6 +38,8 @@
   const DG_WARMING_MSG = "Disagree data warming up, retrying";
   const DG_WARMING_RETRIES = 2;
   const DG_WARMING_WAIT_MS = 2000;
+  const PP_UNAVAILABLE_MSG = "Picks Predictor data not available yet";
+  const PP_PRESET_KEY = "nd_models_pp_preset";
   const LADDER_KEY = "nd_models_ladder_v2";
   const LADDER_BANK_WINS = 3;
   const LADDER_LOSS_TEXT = {
@@ -92,6 +95,7 @@
     },
     ps: { loading: false, error: "", days: null, month: "", fetched: false, signinHint: false, warming: false, warmingRetrying: false },
     dg: { loading: false, error: "", days: null, month: "", fetched: false, signinHint: false, warming: false, warmingRetrying: false },
+    pp: { loading: false, error: "", payload: null, fetched: false, signinHint: false, preset: "30" },
     nfl: { loading: false, error: "", games: null, days: null, meta: null, month: "", fetched: false },
   };
 
@@ -1754,9 +1758,10 @@
     return { from, to };
   }
 
-  /** Switch the signed-in page between Model stats, HorsePicks AI Hybrid, Pub sheet, Disagree and NFL TD picks. Every tab but Model stats is fetched only when it is opened. */
+  /** Switch the signed-in page between Model stats, HorsePicks AI Hybrid, Pub sheet, Disagree, Picks Predictor and NFL TD picks. Every tab but Model stats is fetched only when it is opened. */
   function setPageTab(tab) {
-    state.pageTab = tab === "hybrid" || tab === "pubsheet" || tab === "disagree" || tab === "nfl" ? tab : "models";
+    state.pageTab =
+      tab === "hybrid" || tab === "pubsheet" || tab === "disagree" || tab === "pp" || tab === "nfl" ? tab : "models";
     document.querySelectorAll("[data-page-tab]").forEach((btn) => {
       const on = btn.getAttribute("data-page-tab") === state.pageTab;
       btn.classList.toggle("on", on);
@@ -1766,6 +1771,7 @@
     if ($("hybrid-view")) $("hybrid-view").hidden = state.pageTab !== "hybrid";
     if ($("pubsheet-view")) $("pubsheet-view").hidden = state.pageTab !== "pubsheet";
     if ($("disagree-view")) $("disagree-view").hidden = state.pageTab !== "disagree";
+    if ($("pp-view")) $("pp-view").hidden = state.pageTab !== "pp";
     if ($("nfl-view")) $("nfl-view").hidden = state.pageTab !== "nfl";
     if (state.pageTab === "hybrid") {
       const shouldFetch = !state.hy.loading && !state.hy.fetched;
@@ -1779,6 +1785,10 @@
       const shouldFetch = !state.dg.loading && !state.dg.fetched;
       if (shouldFetch) loadDisagreePicks();
       else renderDisagree();
+    } else if (state.pageTab === "pp") {
+      const shouldFetch = !state.pp.loading && !state.pp.fetched;
+      if (shouldFetch) loadPicksPredictor();
+      else renderPicksPredictor();
     } else if (state.pageTab === "nfl") {
       if (!state.nfl.loading && !state.nfl.fetched) loadNflPicks();
       else renderNfl();
@@ -2939,6 +2949,355 @@
     });
   }
 
+  /* ---------- Picks Predictor tab (lazy; GET /api/model-stats/picks-predictor) ---------- */
+
+  function readPpPreset(storage) {
+    try {
+      const v = storage.getItem(PP_PRESET_KEY);
+      if (v === "7" || v === "30" || v === "90" || v === "all") return v;
+    } catch (e) { /* ignore */ }
+    return "30";
+  }
+
+  function writePpPreset(storage, preset) {
+    try { storage.setItem(PP_PRESET_KEY, preset); } catch (e) { /* ignore */ }
+  }
+
+  function picksPredictorRange() {
+    const to = DATES.todayMelbourneIso();
+    const preset = state.pp.preset || "30";
+    if (preset === "all") return { from: "all", to };
+    const days = Number(preset);
+    const from = DATES.addCalendarDays(to, -(days - 1));
+    return { from, to };
+  }
+
+  function syncPpPresetChips() {
+    document.querySelectorAll("[data-pp-preset]").forEach((btn) => {
+      const on = btn.getAttribute("data-pp-preset") === state.pp.preset;
+      btn.classList.toggle("on", on);
+    });
+  }
+
+  function ppRangeLabel(range) {
+    if (!range) return "";
+    const from = range.from === "all" ? "all" : range.from;
+    const to = range.to || "";
+    if (!to) return "";
+    return from === "all" ? "All history to " + FMT.formatIsoShort(to) : FMT.formatIsoShort(from) + " to " + FMT.formatIsoShort(to);
+  }
+
+  function renderDualSeriesCumChart(svg, seriesA, seriesB, labels) {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    const series = [
+      { id: "a", color: "var(--m-with)", points: seriesA || [] },
+      { id: "b", color: "#f9a8d4", points: seriesB || [] },
+    ];
+    const allDates = [];
+    const dateSet = new Set();
+    series.forEach((s) => {
+      (s.points || []).forEach((p) => {
+        if (!p.date || dateSet.has(p.date)) return;
+        dateSet.add(p.date);
+        allDates.push(p.date);
+      });
+    });
+    allDates.sort();
+    if (!allDates.length) {
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", "8");
+      t.setAttribute("y", "24");
+      t.setAttribute("class", "chart-label");
+      t.textContent = "No daily data in range.";
+      svg.appendChild(t);
+      return;
+    }
+    const w = 640;
+    const h = 200;
+    const pad = { l: 40, r: 12, t: 12, b: 28 };
+    svg.setAttribute("viewBox", "0 0 " + w + " " + h);
+    let ymin = 0;
+    let ymax = 0;
+    series.forEach((s) => {
+      (s.points || []).forEach((p) => {
+        const v = Number.isFinite(p.cumulative_units) ? p.cumulative_units : 0;
+        ymin = Math.min(ymin, v);
+        ymax = Math.max(ymax, v);
+      });
+    });
+    if (ymin === ymax) { ymin -= 1; ymax += 1; }
+    const xAt = (i) => pad.l + (i / Math.max(allDates.length - 1, 1)) * (w - pad.l - pad.r);
+    const yAt = (v) => pad.t + (1 - (v - ymin) / (ymax - ymin)) * (h - pad.t - pad.b);
+    const zero = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    zero.setAttribute("x1", String(pad.l));
+    zero.setAttribute("x2", String(w - pad.r));
+    zero.setAttribute("y1", String(yAt(0)));
+    zero.setAttribute("y2", String(yAt(0)));
+    zero.setAttribute("stroke", "var(--line)");
+    svg.appendChild(zero);
+    series.forEach((s) => {
+      const byDate = new Map((s.points || []).map((p) => [p.date, p.cumulative_units]));
+      let pathStr = "";
+      allDates.forEach((date, i) => {
+        if (!byDate.has(date)) return;
+        const v = byDate.get(date);
+        const seg = xAt(i).toFixed(1) + " " + yAt(v).toFixed(1);
+        pathStr += (pathStr ? " L " : "M ") + seg;
+      });
+      if (!pathStr) return;
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", pathStr.trim());
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", s.color);
+      path.setAttribute("stroke-width", s.id === "a" ? "2.5" : "1.8");
+      path.setAttribute("opacity", s.id === "a" ? "1" : "0.9");
+      if (labels && labels[s.id]) path.setAttribute("aria-label", labels[s.id]);
+      svg.appendChild(path);
+    });
+    const y0 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    y0.setAttribute("x", "4");
+    y0.setAttribute("y", String(pad.t + 4));
+    y0.setAttribute("class", "chart-label");
+    y0.textContent = fmt(ymax, 0);
+    svg.appendChild(y0);
+    const y1 = document.createElementNS("http://www.w3.org/2000/svg", "text");
+    y1.setAttribute("x", "4");
+    y1.setAttribute("y", String(h - pad.b));
+    y1.setAttribute("class", "chart-label");
+    y1.textContent = fmt(ymin, 0);
+    svg.appendChild(y1);
+  }
+
+  function ppSummaryTiles(summary) {
+    const s = summary || PP.normaliseSummary({});
+    const strikeText = s.strike_pct == null ? "\u2014" : fmtPct(s.strike_pct);
+    const roiText = s.roi_pct == null ? "\u2014" : fmtPct(s.roi_pct);
+    return [
+      summaryTile("Bets", String(s.bets)),
+      summaryTile("Wins", String(s.wins)),
+      summaryTile("Strike", strikeText),
+      summaryTile("Net units", fmtUnits2(s.net_units), plClass(s.net_units)),
+      summaryTile("ROI (1u Win)", roiText, plClass(s.roi_pct)),
+    ];
+  }
+
+  async function loadPicksPredictor() {
+    if (!signedIn() || !PP) return;
+    state.pp.loading = true;
+    state.pp.error = "";
+    state.pp.signinHint = false;
+    renderPicksPredictor();
+    const { from, to } = picksPredictorRange();
+    try {
+      let payload = null;
+      if (isDemoMode()) {
+        payload = PP.adaptPicksPredictorPayload(PP.demoPicksPredictor(from, to));
+      } else {
+        const res = await API.requestHybridPicks(API.buildPicksPredictorUrl(CFG.API_BASE, from, to), state.token);
+        if (res.kind === "ok") {
+          payload = PP.adaptPicksPredictorPayload(res.data);
+        } else {
+          state.pp.error = res.kind === "not_live" ? PP_UNAVAILABLE_MSG : API.describeHybridError(res);
+          state.pp.signinHint = res.kind === "signin" || res.kind === "forbidden";
+          state.pp.payload = null;
+          return;
+        }
+      }
+      state.pp.payload = payload;
+      state.pp.error = "";
+      renderPicksPredictor();
+    } catch (err) {
+      state.pp.error = API.describeHybridError(null, err);
+      state.pp.payload = null;
+      state.pp.signinHint = false;
+    } finally {
+      state.pp.loading = false;
+      state.pp.fetched = true;
+      renderPicksPredictor();
+    }
+  }
+
+  function renderPicksPredictor() {
+    const section = $("pp-section");
+    if (!section) return;
+    syncPpPresetChips();
+    const range = picksPredictorRange();
+    const lbl = $("pp-range-label");
+    if (lbl) lbl.textContent = ppRangeLabel(range);
+    $("pp-load").hidden = !state.pp.loading;
+    const err = $("pp-error");
+    err.hidden = !state.pp.error;
+    $("pp-error-text").textContent = state.pp.error || "";
+    const retry = $("pp-retry");
+    if (retry) retry.hidden = !state.pp.error || state.pp.loading;
+    const signin = $("pp-signin");
+    if (signin) {
+      signin.hidden = !state.pp.signinHint || state.pp.loading;
+      signin.href = API.loginUrl(location.origin);
+    }
+    const data = state.pp.payload;
+    const has = !!data && !state.pp.error;
+    $("pp-body").hidden = !has || state.pp.loading;
+    if (!has || state.pp.loading) return;
+    const empty =
+      !data.picks_predictor.picks.length &&
+      !data.horsepicks_ai.picks.length &&
+      !data.picks_predictor.daily.length;
+    if (empty) {
+      err.hidden = false;
+      $("pp-error-text").textContent = "No Picks Predictor data in this range.";
+      $("pp-body").hidden = true;
+      return;
+    }
+    renderPpSummaries(data);
+    renderPpChart(data);
+    renderPpDailyTable(data);
+    renderPpH2h(data);
+    renderPpPicksList(data);
+  }
+
+  function renderPpSummaries(data) {
+    $("pp-summary-pp").replaceChildren(...ppSummaryTiles(data.picks_predictor.summary));
+    $("pp-summary-hp").replaceChildren(...ppSummaryTiles(data.horsepicks_ai.summary));
+    const stanceHost = $("pp-summary-stance");
+    stanceHost.replaceChildren();
+    const ag = data.picks_predictor.by_stance.agree;
+    const dis = data.picks_predictor.by_stance.disagree;
+    stanceHost.append(
+      summaryTile("Agree bets", String(ag.bets)),
+      summaryTile("Agree net", fmtUnits2(ag.net_units), plClass(ag.net_units)),
+      summaryTile("Disagree bets", String(dis.bets)),
+      summaryTile("Disagree net", fmtUnits2(dis.net_units), plClass(dis.net_units))
+    );
+  }
+
+  function renderPpChart(data) {
+    const chart = $("pp-cum-chart");
+    if (!chart) return;
+    renderDualSeriesCumChart(chart, data.picks_predictor.daily, data.horsepicks_ai.daily, {
+      a: PP.PP_LABEL,
+      b: PP.HPAI_LABEL,
+    });
+  }
+
+  function renderPpDailyTable(data) {
+    const tbody = $("pp-daily-body");
+    tbody.replaceChildren();
+    const rows = PP.mergeDailyRows(data.picks_predictor.daily, data.horsepicks_ai.daily);
+    for (const row of rows) {
+      const tr = document.createElement("tr");
+      const pp = row.pp;
+      const hp = row.hp;
+      const cells = [
+        FMT.formatIsoShort(row.date),
+        pp ? String(pp.bets) : "\u2014",
+        pp ? String(pp.wins) : "\u2014",
+        pp ? fmtUnits2(pp.net_units) : "\u2014",
+        hp ? String(hp.bets) : "\u2014",
+        hp ? String(hp.wins) : "\u2014",
+        hp ? fmtUnits2(hp.net_units) : "\u2014",
+      ];
+      cells.forEach((text, i) => {
+        const td = document.createElement("td");
+        td.textContent = text;
+        if (i === 3 && pp) td.className = plClass(pp.net_units);
+        if (i === 6 && hp) td.className = plClass(hp.net_units);
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    }
+  }
+
+  function ppRaceLabel(track, raceNo) {
+    return track + " R" + (Number.isFinite(raceNo) ? raceNo : "?");
+  }
+
+  function ppSideCell(side) {
+    if (!side) return "\u2014";
+    const price = Number.isFinite(side.price) ? "$" + side.price.toFixed(2) : "\u2014";
+    const units = side.result === "Pending" || side.units == null ? "Pending" : fmtUnits2(side.units);
+    return side.runner + " \u00b7 " + price + " \u00b7 " + side.result + " \u00b7 " + units;
+  }
+
+  function renderPpH2h(data) {
+    const s = data.head_to_head.summary;
+    const sumHost = $("pp-h2h-summary");
+    sumHost.replaceChildren(
+      summaryTile("Races both picked", String(s.races)),
+      summaryTile("PP won more", String(s.picks_predictor_wins)),
+      summaryTile("HPAI won more", String(s.external_connector_wins)),
+      summaryTile("Both won", String(s.both_won)),
+      summaryTile("Neither won", String(s.neither_won)),
+      summaryTile("PP units", fmtUnits2(s.picks_predictor_units), plClass(s.picks_predictor_units)),
+      summaryTile("HPAI units", fmtUnits2(s.external_connector_units), plClass(s.external_connector_units))
+    );
+    const tbody = $("pp-h2h-body");
+    tbody.replaceChildren();
+    for (const race of data.head_to_head.races) {
+      const tr = document.createElement("tr");
+      const tdDate = document.createElement("td");
+      tdDate.textContent = FMT.formatIsoShort(race.date);
+      const tdRace = document.createElement("td");
+      tdRace.textContent = ppRaceLabel(race.track, race.race_no);
+      const tdPp = document.createElement("td");
+      tdPp.textContent = ppSideCell(race.picks_predictor);
+      const tdHp = document.createElement("td");
+      tdHp.textContent = ppSideCell(race.external_connector);
+      const tdWin = document.createElement("td");
+      const badge = document.createElement("span");
+      badge.className = "pp-winner";
+      badge.textContent = race.winner_label || PP.WINNER_LABELS[race.winner] || "\u2014";
+      tdWin.appendChild(badge);
+      tr.append(tdDate, tdRace, tdPp, tdHp, tdWin);
+      tbody.appendChild(tr);
+    }
+  }
+
+  function renderPpPicksList(data) {
+    const tbody = $("pp-picks-body");
+    tbody.replaceChildren();
+    for (const p of data.picks_predictor.picks) {
+      const tr = document.createElement("tr");
+      const stanceCls = p.stance === "agree" ? "pos" : p.stance === "disagree" ? "neg" : "";
+      const cells = [
+        [FMT.formatIsoShort(p.date), ""],
+        [ppRaceLabel(p.track, p.race_no), ""],
+        [p.runner, ""],
+        [Number.isFinite(p.price) ? "$" + p.price.toFixed(2) : "\u2014", ""],
+        [p.stance_label || "\u2014", stanceCls],
+        [p.finish != null ? String(p.finish) : "\u2014", ""],
+        [p.result, p.result === "Pending" ? "" : plClass(p.units)],
+        [p.result === "Pending" || p.units == null ? "Pending" : fmtUnits2(p.units), p.result === "Pending" ? "" : plClass(p.units)],
+      ];
+      cells.forEach(([text, cls]) => {
+        const td = document.createElement("td");
+        td.textContent = text;
+        if (cls) td.className = cls;
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    }
+  }
+
+  function bindPpEvents() {
+    if (!$("pp-section")) return;
+    document.querySelectorAll("[data-pp-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const preset = btn.getAttribute("data-pp-preset") || "30";
+        state.pp.preset = preset;
+        writePpPreset(localStorage, preset);
+        state.pp.fetched = false;
+        if (state.pageTab === "pp") loadPicksPredictor();
+        else syncPpPresetChips();
+      });
+    });
+    const retry = $("pp-retry");
+    if (retry) retry.addEventListener("click", () => {
+      state.pp.fetched = false;
+      loadPicksPredictor();
+    });
+  }
+
   /* ---------- NFL TD picks tab (lazy; a static graded snapshot, no TipBot request) ---------- */
 
   async function loadNflPicks() {
@@ -3336,6 +3695,8 @@
     bindHybridEvents();
     bindPubsheetEvents();
     bindDisagreeEvents();
+    if (PP) state.pp.preset = readPpPreset(localStorage);
+    bindPpEvents();
     bindNflEvents();
     const H = window.NDModelsHandoff;
     const authError = H && H.getAuthError ? H.getAuthError() : "";
@@ -3381,7 +3742,7 @@
       syncRangeInputs();
       loadBestPicks(); // own request; a model-stats failure never blanks it
       applyAllTime();
-      if (state.pageTab === "hybrid" || state.pageTab === "pubsheet" || state.pageTab === "disagree" || state.pageTab === "nfl") setPageTab(state.pageTab);
+      if (state.pageTab === "hybrid" || state.pageTab === "pubsheet" || state.pageTab === "disagree" || state.pageTab === "pp" || state.pageTab === "nfl") setPageTab(state.pageTab);
     }
   }
 

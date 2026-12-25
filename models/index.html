@@ -10,22 +10,23 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="manifest" href="manifest.json" />
 <meta name="apple-mobile-web-app-title" content="Models" />
-<script src="handoff.js?v=0.11.1"></script>
-<link rel="stylesheet" href="styles.css?v=0.11.1" />
-<script src="config.js?v=0.11.1"></script>
-<script src="api.js?v=0.11.1"></script>
-<script src="normalise.js?v=0.11.1"></script>
-<script src="calendar.js?v=0.11.1"></script>
-<script src="dates.js?v=0.11.1"></script>
-<script src="format.js?v=0.11.1"></script>
-<script src="bestpick.js?v=0.11.1"></script>
-<script src="hybrid.js?v=0.11.1"></script>
-<script src="pubsheet.js?v=0.11.1"></script>
-<script src="disagree.js?v=0.11.1"></script>
-<script src="nfltd.js?v=0.11.1"></script>
-<script src="demo.js?v=0.11.1"></script>
+<script src="handoff.js?v=0.12.0"></script>
+<link rel="stylesheet" href="styles.css?v=0.12.0" />
+<script src="config.js?v=0.12.0"></script>
+<script src="api.js?v=0.12.0"></script>
+<script src="normalise.js?v=0.12.0"></script>
+<script src="calendar.js?v=0.12.0"></script>
+<script src="dates.js?v=0.12.0"></script>
+<script src="format.js?v=0.12.0"></script>
+<script src="bestpick.js?v=0.12.0"></script>
+<script src="hybrid.js?v=0.12.0"></script>
+<script src="pubsheet.js?v=0.12.0"></script>
+<script src="disagree.js?v=0.12.0"></script>
+<script src="picks-predictor.js?v=0.12.0"></script>
+<script src="nfltd.js?v=0.12.0"></script>
+<script src="demo.js?v=0.12.0"></script>
 <script src="../shared/nd-pwa.js" defer></script>
-<script src="app.js?v=0.11.1" defer></script>
+<script src="app.js?v=0.12.0" defer></script>
 </head>
 <body>
 <div class="app">
@@ -55,6 +56,7 @@
       <button type="button" class="tab" role="tab" id="tab-hybrid" data-page-tab="hybrid" aria-selected="false" aria-controls="hybrid-view">HorsePicks AI Hybrid</button>
       <button type="button" class="tab" role="tab" id="tab-pubsheet" data-page-tab="pubsheet" aria-selected="false" aria-controls="pubsheet-view">Pub sheet</button>
       <button type="button" class="tab" role="tab" id="tab-disagree" data-page-tab="disagree" aria-selected="false" aria-controls="disagree-view">Disagree (vs HorsePicks)</button>
+      <button type="button" class="tab" role="tab" id="tab-pp" data-page-tab="pp" aria-selected="false" aria-controls="pp-view">Picks Predictor</button>
       <button type="button" class="tab" role="tab" id="tab-nfl" data-page-tab="nfl" aria-selected="false" aria-controls="nfl-view">NFL TD picks</button>
     </div>
 
@@ -408,6 +410,85 @@
           </ul>
           <p class="hint">A day with no Disagree pick is blank, not a loss. Tap a day to see each race.</p>
           <p class="muted dg-foot">Model estimate. Not betting advice. Gambling help (AU): 1800 858 858</p>
+        </div>
+      </section>
+    </section>
+
+    <section id="pp-view" role="tabpanel" aria-labelledby="tab-pp" hidden>
+      <section id="pp-section" class="card bp-panel" aria-labelledby="pp-h">
+        <h2 id="pp-h">Picks Predictor</h2>
+        <p class="muted">Daily graded picks from the #picks-predictor bot compared with HorsePicks AI (external connector). Flat 1u Win at tip price.</p>
+        <div class="filters pp-filters" role="group" aria-label="Picks Predictor date presets">
+          <button type="button" class="chip" data-pp-preset="7">7d</button>
+          <button type="button" class="chip on" data-pp-preset="30">30d</button>
+          <button type="button" class="chip" data-pp-preset="90">90d</button>
+          <button type="button" class="chip" data-pp-preset="all">All</button>
+        </div>
+        <p id="pp-range-label" class="meta"></p>
+        <p id="pp-load" class="loading" hidden>Loading Picks Predictor…</p>
+        <div id="pp-error" class="banner info hy-error" hidden>
+          <p id="pp-error-text"></p>
+          <div class="hy-error-actions">
+            <button type="button" class="btn" id="pp-retry" hidden>Retry</button>
+            <a class="btn btn-primary" id="pp-signin" hidden>Sign in again</a>
+          </div>
+        </div>
+        <div id="pp-body" hidden>
+          <div class="pp-compare-row">
+            <div class="pp-compare-col">
+              <h3 class="pp-subh">Picks Predictor</h3>
+              <div id="pp-summary-pp" class="summary-grid hy-totals" aria-label="Picks Predictor totals"></div>
+            </div>
+            <div class="pp-compare-col">
+              <h3 class="pp-subh">HorsePicks AI</h3>
+              <div id="pp-summary-hp" class="summary-grid hy-totals" aria-label="HorsePicks AI totals"></div>
+            </div>
+          </div>
+          <h3 class="pp-subh">Agree vs Disagree (Picks Predictor only)</h3>
+          <div id="pp-summary-stance" class="summary-grid hy-totals pp-stance-grid" aria-label="Stance split"></div>
+          <section class="card pp-inner" aria-labelledby="pp-chart-h">
+            <h3 id="pp-chart-h" class="pp-subh">Running net units</h3>
+            <p class="hint">Cumulative flat 1u Win P/L from each model's daily series.</p>
+            <svg id="pp-cum-chart" class="chart-svg" role="img" aria-label="Picks Predictor vs HorsePicks AI cumulative units" height="200"></svg>
+            <ul class="legend pp-chart-legend">
+              <li><span class="swatch pp-sw-pp"></span>Picks Predictor</li>
+              <li><span class="swatch pp-sw-hp"></span>HorsePicks AI</li>
+            </ul>
+          </section>
+          <section class="card pp-inner" aria-labelledby="pp-daily-h">
+            <h3 id="pp-daily-h" class="pp-subh">Daily comparison</h3>
+            <div class="ladder-table-wrap">
+              <table class="breakdown-table pp-table">
+                <thead>
+                  <tr><th>Date</th><th>PP bets</th><th>PP wins</th><th>PP net</th><th>HPAI bets</th><th>HPAI wins</th><th>HPAI net</th></tr>
+                </thead>
+                <tbody id="pp-daily-body"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="card pp-inner" aria-labelledby="pp-h2h-h">
+            <h3 id="pp-h2h-h" class="pp-subh">Head to head</h3>
+            <div id="pp-h2h-summary" class="summary-grid hy-totals" aria-label="Head to head summary"></div>
+            <div class="ladder-table-wrap">
+              <table class="breakdown-table pp-h2h-table">
+                <thead>
+                  <tr><th>Date</th><th>Race</th><th>Picks Predictor</th><th>HorsePicks AI</th><th>Winner</th></tr>
+                </thead>
+                <tbody id="pp-h2h-body"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="card pp-inner" aria-labelledby="pp-picks-h">
+            <h3 id="pp-picks-h" class="pp-subh">Picks Predictor picks</h3>
+            <div class="ladder-table-wrap">
+              <table class="breakdown-table pp-picks-table">
+                <thead>
+                  <tr><th>Date</th><th>Race</th><th>Runner</th><th>Price</th><th>Stance</th><th>Finish</th><th>Result</th><th>Units</th></tr>
+                </thead>
+                <tbody id="pp-picks-body"></tbody>
+              </table>
+            </div>
+          </section>
         </div>
       </section>
     </section>
