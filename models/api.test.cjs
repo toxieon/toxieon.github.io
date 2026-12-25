@@ -289,6 +289,17 @@ test("buildDisagreePicksUrl hits /api/model-stats/disagree-picks; omitted from m
   assert.equal(A.buildDisagreePicksUrl("https://afl-tipster-bot.onrender.com/"), "https://afl-tipster-bot.onrender.com/api/model-stats/disagree-picks");
   assert.equal(A.DISAGREE_PICKS_PATH, "/api/model-stats/disagree-picks");
 });
+test("buildPicksPredictorUrl hits /api/model-stats/picks-predictor; from may be all", () => {
+  assert.equal(
+    A.buildPicksPredictorUrl("https://afl-tipster-bot.onrender.com/", "2026-12-01", "2026-12-25"),
+    "https://afl-tipster-bot.onrender.com/api/model-stats/picks-predictor?from=2026-12-01&to=2026-12-25"
+  );
+  assert.equal(
+    A.buildPicksPredictorUrl("https://afl-tipster-bot.onrender.com/", "all", "2026-12-25"),
+    "https://afl-tipster-bot.onrender.com/api/model-stats/picks-predictor?from=all&to=2026-12-25"
+  );
+  assert.equal(A.PICKS_PREDICTOR_PATH, "/api/model-stats/picks-predictor");
+});
 test("a 404 from disagree-picks is not_live and a 401 is signin, through the Hybrid request path", async () => {
   const mk = (status, body) => async () => ({ status, json: async () => body });
   const u = A.buildDisagreePicksUrl(A.API_BASE, "2026-11-04", "2026-12-03");

@@ -268,7 +268,7 @@ test("pub sheet range starts 5 Nov 2026; load uses requestHybridPicks, always cl
 
 test("Disagree is a lazy signed-in tab after Pub sheet with its own endpoint, adapter, retry and state", () => {
   const tabs = [...HTML.matchAll(/data-page-tab="(\w+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(tabs)], ["models", "hybrid", "pubsheet", "disagree", "nfl"]);
+  assert.deepEqual([...new Set(tabs)], ["models", "hybrid", "pubsheet", "disagree", "pp", "nfl"]);
   assert.match(HTML, /data-page-tab="disagree"[^>]*>Disagree \(vs HorsePicks\)</);
   assert.match(HTML, /id="disagree-view"/);
   assert.match(HTML, /id="disagree-section"/);
@@ -364,9 +364,31 @@ test("Winner card: neutral, sits after the pick cards and before the favourite a
   assert.match(block, /var\(--card-2\)/);
 });
 
-test("NFL TD picks is a lazy tab after Disagree that reads the same-origin graded snapshot", () => {
+test("Picks Predictor is a lazy signed-in tab after Disagree with picks-predictor endpoint", () => {
+  assert.match(HTML, /data-page-tab="pp"[^>]*>Picks Predictor</);
+  assert.match(HTML, /id="pp-view"/);
+  assert.match(HTML, /picks-predictor\.js\?v=/);
+  assert.ok(HTML.indexOf('id="pp-view"') > HTML.indexOf('id="disagree-view"'));
+  assert.ok(HTML.indexOf('id="pp-view"') < HTML.indexOf('id="nfl-view"'));
+  const app = read("app.js");
+  assert.match(app, /API\.buildPicksPredictorUrl/);
+  assert.match(app, /PP\.adaptPicksPredictorPayload/);
+  assert.match(app, /PP_UNAVAILABLE_MSG/);
+  assert.match(app, /HorsePicks AI/);
+  const start = /function startSignedIn\(\) \{[\s\S]*?\n  \}/.exec(app)[0];
+  assert.doesNotMatch(start, /loadPicksPredictor\(\)/);
+  const setTab = /function setPageTab\([\s\S]*?\n  \}/.exec(app)[0];
+  assert.match(setTab, /loadPicksPredictor\(\)/);
+  assert.match(read("sw.js"), /picks-predictor\.js\?v=/);
+  const load = /async function loadPicksPredictor\(\) \{[\s\S]*?\n  \}\n\n  function renderPicksPredictor/.exec(app)[0];
+  assert.match(load, /API\.requestHybridPicks\(API\.buildPicksPredictorUrl/);
+  assert.match(load, /PP\.demoPicksPredictor/);
+  assert.match(load, /finally/);
+});
+
+test("NFL TD picks is a lazy tab after Picks Predictor that reads the same-origin graded snapshot", () => {
   const tabs = [...HTML.matchAll(/data-page-tab="([a-z]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tabs.slice(-2), ["disagree", "nfl"]);
+  assert.deepEqual(tabs.slice(-2), ["pp", "nfl"]);
   const app = read("app.js");
   assert.match(app, /API\.requestStaticJson\("data\/nfl-td-picks\.json\?v=" \+ APP_VERSION\)/);
   assert.match(app, /state\.pageTab === "nfl"[\s\S]*loadNflPicks\(\)/);

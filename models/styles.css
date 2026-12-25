@@ -883,6 +883,39 @@ tr.reconstructed td:first-child {
 
 /* Disagree (vs HorsePicks) tab (0.10.0): race rows from Jenny's approved mockup. Ours green, HorsePicks red, amber for neither-fav. */
 .dg-compare { margin: 0 0 12px; font-size: 0.9rem; }
+
+.pp-filters { margin: 8px 0 4px; }
+.pp-compare-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 8px 0 12px;
+}
+.pp-compare-col { min-width: 0; }
+.pp-subh {
+  font-size: 0.9rem;
+  margin: 0 0 6px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pp-inner { margin-top: 12px; padding: 12px; }
+.pp-stance-grid { margin-bottom: 12px; }
+.pp-chart-legend { margin: 6px 0 0; }
+.pp-sw-pp { background: var(--m-with); }
+.pp-sw-hp { background: #f9a8d4; }
+.pp-table th, .pp-h2h-table th, .pp-picks-table th { white-space: nowrap; }
+.pp-winner {
+  display: inline-block;
+  font-size: 0.75rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--card-2);
+  color: var(--text);
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .pp-compare-row { grid-template-columns: 1fr; }
+}
 .dg-foot { margin: 10px 0 0; font-size: 0.8rem; }
 .dg-race { padding: 10px; }
 .dg-race-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin-bottom: 8px; }
