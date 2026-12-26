@@ -581,7 +581,7 @@ function tool(t){
     lines.push("---"); lines=lines.concat(last.share||[]); lines.push("Guidance only. Verify against current standards.");
     var text=lines.join("\n");
     if(navigator.share){ navigator.share({text:text}).catch(function(){}); return; }
-    if(navigator.clipboard){ navigator.clipboard.writeText(text).then(function(){ var b=document.getElementById("shareBtn"); b.textContent="Copied"; setTimeout(function(){b.textContent="Share result";},1500); }); }
+    if(navigator.clipboard){ navigator.clipboard.writeText(text).then(function(){ var b=document.getElementById("shareBtn"); b.textContent="Copied"; setTimeout(function(){b.textContent="Share result";},1500); },function(){ window.prompt("Copy result:",text); }); }
     else window.prompt("Copy result:",text);
   }
   function set(k,raw){

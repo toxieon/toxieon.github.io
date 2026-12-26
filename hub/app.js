@@ -1,4 +1,4 @@
-/* Hub v0.9.5 — registry, not crawler (§5.1). See hub/VERSION.
+/* Hub v0.9.6 — registry, not crawler (§5.1). See hub/VERSION.
  * Apps come from apps.json, generated at build time by hub/build-apps.cjs from
  * each top-level folder's index.html (nd:* meta tags); search is nd-match fuzzy;
  * "Recent jobs" lists the last 5 jobs/plans opened in any suite app, read from
@@ -132,7 +132,7 @@ async function injectOwnerGateCodesTile() {
   } catch (e) { /* path only from backend */ }
 }
 
-/** Black Book tile: shows for everyone, with no image yet (the page itself is gated by Discord sign-in, noindex, and
+/** Black Book tile: shows for everyone, (the page itself is gated by Discord sign-in, noindex, and
  * not in apps.json or the sitemap; the folder has .nd-private). Black Book does not link back to the hub. */
 async function injectBlackBookTile() {
   if (apps.some((a) => a.id === "black-book")) return;
@@ -140,7 +140,7 @@ async function injectBlackBookTile() {
     id: "black-book",
     name: "Black Book",
     path: "/blackbook/",
-    icon: "",
+    icon: "/blackbook/favicon.svg",
     color: "#5b8cff",
     order: 16,
     hidden: false,
