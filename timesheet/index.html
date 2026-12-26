@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-92ynsZXPteNpF/01bT7hTJNRpgVuEVOlkLwlhsOg6Ys=' https://accounts.google.com/gsi/client https://apis.google.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com https://drive.google.com https://tile.openstreetmap.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://apis.google.com https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://nominatim.openstreetmap.org data: blob:; frame-src https://accounts.google.com/gsi/ https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vVLZwcVRb5M5J3NpxkoJy2ru0Xwg91UcyvGer0GT8EI=' https://accounts.google.com/gsi/client https://apis.google.com https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com https://drive.google.com https://tile.openstreetmap.org; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://apis.google.com https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://nominatim.openstreetmap.org data: blob:; frame-src https://accounts.google.com/gsi/ https://content.googleapis.com https://content-sheets.googleapis.com https://content-drive.googleapis.com; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#0d0d0d" />
 <title>Timesheet — Neill Data</title>
@@ -16,20 +16,20 @@
 <script src="../shared/nd-auth.js"></script>
 <script src="../shared/nd-ui.js"></script>
 <script src="../shared/nd-recent-jobs.js?v=1"></script>
-<script src="ts-time.js?v=0.8.5"></script>
+<script src="ts-time.js?v=0.8.6"></script>
 <!-- Leaflet 1.9.4, BSD-2-Clause (vendor/leaflet/LICENSE). Tiles © OpenStreetMap contributors. -->
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
-<script src="vendor/leaflet/leaflet.js"></script>
-<script src="ts-map.js?v=0.8.5"></script>
-<script src="ts-clipboard.js?v=0.8.5"></script>
-<script src="../shared/vendor/sheetjs/xlsx.full.min.js"></script>
-<script src="ts-export-notes.js?v=0.8.5"></script>
-<script src="ts-export-xlsx.js?v=0.8.5"></script>
-<script src="ts-fuel.js?v=0.8.5"></script>
+<script defer src="vendor/leaflet/leaflet.js"></script>
+<script src="ts-map.js?v=0.8.6"></script>
+<script src="ts-clipboard.js?v=0.8.6"></script>
+<script defer src="../shared/vendor/sheetjs/xlsx.full.min.js"></script>
+<script src="ts-export-notes.js?v=0.8.6"></script>
+<script src="ts-export-xlsx.js?v=0.8.6"></script>
+<script src="ts-fuel.js?v=0.8.6"></script>
 <script src="../assets/here.js"></script>
 <script src="../assets/address-autocomplete.js"></script>
-<script src="../shared/nd-site-match.js?v=0.8.5"></script>
-<script src="../shared/nd-gate-codes.js?v=0.8.5"></script>
+<script src="../shared/nd-site-match.js?v=0.8.6"></script>
+<script src="../shared/nd-gate-codes.js?v=0.8.6"></script>
 <script src="../assets/logo.js"></script>
 <script src="../assets/doc-invoice.js"></script>
 <script src="../assets/status-tint.js"></script>
@@ -855,7 +855,7 @@ body.ts-tl-dragging { overscroll-behavior: none; }
 
 <script>
 /* Timesheet — single-file build. Reads/writes Google Sheets via TsSheets (gapi). */
-const APP_VERSION = '0.8.5';   // see timesheet/VERSIONING.md
+const APP_VERSION = '0.8.6';   // see timesheet/VERSIONING.md
 document.addEventListener('DOMContentLoaded', () => { const v = document.getElementById('app-version'); if (v) v.textContent = 'Timesheet v' + APP_VERSION; });
 
 /* ----- CONFIG ----- */
@@ -1001,8 +1001,19 @@ const DAILY_SYNC_AFTER = '15:25';   // force one full sync per day after this ti
 let syncStatus = 'synced';
 let syncTimer = null;
 let labelTimer = null;
-function loadQueue() { try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (e) { return []; } }
-function saveQueue(q) { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); }
+/* A full phone must not cost a shift. If a save is refused, the queue is kept in memory and
+ * still syncs while the app is open, and the caller carries on. */
+let memQueue = null, storageWarnedAt = 0;
+function storageFull() {
+  if (Date.now() - storageWarnedAt < 30000) return;
+  storageWarnedAt = Date.now();
+  try { toast('Phone storage is full. Keep the app open until it says synced.', 6000); } catch (e) {}
+}
+function loadQueue() { if (memQueue) return memQueue.slice(); try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch (e) { return []; } }
+function saveQueue(q) {
+  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); memQueue = null; }
+  catch (e) { memQueue = q.slice(); storageFull(); }
+}
 function queueSheetWrite(sheetName, row, isUpdate = false) {
   const q = loadQueue(); q.push({ id: uid(), sheetName, row, isUpdate, ts: Date.now() }); saveQueue(q);
   setSyncStatus('pending', 'Saved — will sync'); scheduleSync();
@@ -1166,7 +1177,10 @@ function loadState() {
     return Object.assign(DEFAULT_STATE(), parsed, { settings: Object.assign(DEFAULT_STATE().settings, parsed.settings || {}) });
   } catch (e) { console.warn('loadState failed', e); return DEFAULT_STATE(); }
 }
-function saveState() { localStorage.setItem(STATE_KEY, JSON.stringify(state)); if (window.TsLive) TsLive.schedule(); }
+function saveState() {
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (e) { storageFull(); }
+  if (window.TsLive) TsLive.schedule();
+}
 function getState() { return state; }
 // Identity for the `user` column + per-user sheet tabs: the signed-in Google
 // account, falling back to the stored current user, then "Brandon".
@@ -1669,7 +1683,9 @@ const TsGeo = (() => {
       s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&libraries=places&loading=async&callback=__tsMapsReady`;
       s.async = true; s.defer = true; s.onerror = () => reject(new Error('maps js load failed'));
       document.head.appendChild(s);
+      setTimeout(() => reject(new Error('maps js timed out')), 8000);
     });
+    _mapsJsPromise.catch(() => { _mapsJsPromise = null; });   // let the next try load it again
     return _mapsJsPromise;
   }
   async function reverseGeocode(lat, lng) {
@@ -2864,10 +2880,15 @@ window.Views = {};
     handleClockOn();
   }
   function doClockOn(job, lat, lng) {
+    // Clock on straight away; on a poor signal the address lookup can take a long time.
+    const s = clockOn({ job, lat, lng, addressConfirmed: job.address || '' });
+    render(); TsGeo.startWatching(); toast(`Clocked on at ${job.job_name}`);
+    if (job.address) return;
     TsGeo.reverseGeocode(lat, lng).then(addr => {
-      clockOn({ job, lat, lng, addressConfirmed: job.address || addr });
-      render(); TsGeo.startWatching(); toast(`Clocked on at ${job.job_name}`);
-    });
+      const st = getState();
+      if (!addr || s.address_confirmed || !(st.currentSession === s || st.sessions.includes(s))) return;
+      s.address_confirmed = addr; saveState(); upsertSession(s); render();
+    }).catch(() => {});
   }
   function applyPickedLocation(loc, fallbackLat, fallbackLng) {
     const lat = loc.lat != null ? loc.lat : fallbackLat;
