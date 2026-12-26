@@ -350,3 +350,30 @@ test("describeHybridError reports a page render error and a numbered server erro
   assert.equal(A.describeHybridError({ kind: "error", status: 500, data: {} }), "Server error 500");
   assert.equal(A.describeHybridError({ kind: "not_live", status: 404, data: {} }), "Server error 404");
 });
+
+test("503 snapshot_pending waits retry_after, retries once, and has its own message on every tab", async () => {
+  A.clearStatsCache();
+  const waits = [];
+  let n = 0;
+  const pending = async () => { n++; return { status: 503, json: async () => ({ ok: false, error: "snapshot_pending", retry_after: 6 }) }; };
+  const res = await A.requestModelStats("https://x/y", "t".repeat(20), { fetch: pending, sleep: async (ms) => { waits.push(ms); } });
+  assert.equal(res.kind, "snapshot_pending");
+  assert.deepEqual([n, waits], [2, [6000]]);
+  const tab = await A.requestHybridPicks("https://x/z", "t".repeat(20), { fetch: pending, sleep: async () => {} });
+  assert.equal(A.describeHybridError(tab), A.SNAPSHOT_PENDING_MSG);
+});
+
+test("the page is told how old the data is, from either request path, and never by an error", async () => {
+  A.clearStatsCache();
+  const seen = [];
+  A.setDataListener((iso) => seen.push(iso));
+  const answer = (status, body) => ({ fetch: async () => ({ status, json: async () => body }), sleep: async () => {} });
+  await A.requestModelStats("https://x/1", "", answer(200, { snapshot_generated_at: "A" }));
+  await A.requestHybridPicks("https://x/2", "", answer(200, { snapshot_generated_at: "B" }));
+  await A.requestModelStats("https://x/3", "", answer(200, {}));
+  await A.requestModelStats("https://x/4", "", answer(500, { snapshot_generated_at: "C" }));
+  A.setDataListener(() => { throw new Error("display"); });
+  assert.equal((await A.requestModelStats("https://x/5", "", answer(200, { snapshot_generated_at: "D" }))).kind, "ok");
+  A.setDataListener(null);
+  assert.deepEqual(seen, ["A", "B"]);
+});
