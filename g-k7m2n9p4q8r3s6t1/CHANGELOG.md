@@ -1,3 +1,5 @@
+## 0.1.4 · 2026-12-27 · first-load-updates · After an update, the first visit now runs the new version straight away, instead of only from the second visit. If the signal is poor or an update is only half there, the app opens the last complete version from the phone within a few seconds and finishes updating in the background. Service worker gatecodes-0.1.4.
+
 ## 0.1.3 · 2026-10-12 · setup-state · The 'not set up yet' / PIN state no longer waits for Google sign-in (which could stall it). Service worker gatecodes-0.1.3.
 ## 0.1.2 · 2026-10-12 · hardening · Cinna's icon (favicon, apple-touch, manifest). Shows a clear 'not set up yet' state until the backend has Gate Codes. Owner-only editor management in Settings. Editor list is never stored on the device. Service worker gatecodes-0.1.2.
 ## 0.1.1 · 2026-10-12 · hidden-proximity · Secret-path Gate Codes app: view-only users see a code only within ~150 m (server-side nearest match); company PIN default on; editors signed in with Google get full searchable list and edit anywhere. Service worker gatecodes-0.1.1.

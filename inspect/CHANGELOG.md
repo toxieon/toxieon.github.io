@@ -1,3 +1,5 @@
+## 0.3.3 · 2026-12-27 · first-load-updates · After an update, the first visit now runs the new version straight away, instead of only from the second visit. If the signal is poor or an update is only half there, the app opens the last complete version from the phone within a few seconds and finishes updating in the background. Service worker inspect-0.3.3.
+
 ## 0.3.2 · 2026-12-06 · nd-config-maps-key · Maps API key from `shared/nd-config.js` (`keys.mapsKey`); page loads that script before `app.js`. Service worker inspect-0.3.2.
 
 ## 0.3.1 · 2026-11-15 · bn-contractor · Automatic as BN asks for the contractor business name and stores it on the phone with the phone number, supervising electrician, REC and licence. A setup saved without that name is shown again with the saved details filled in, and only the contractor name is needed. Help text and the PDF use the saved contractor name. Service worker inspect-0.3.1.

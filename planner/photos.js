@@ -9,7 +9,7 @@ async function preparePlannerPhoto(job) {
   let takenAt = job.capturedAt || job.uploadedAt, source = job.source === 'camera' ? 'App camera time' : 'Upload time (no EXIF date)';
   if (job.source !== 'camera') {
     // Vendored exifr 7.1.3 (MIT, shared/vendor). Unreadable or missing EXIF falls back to upload time.
-    await loadScriptOnce('../shared/vendor/exifr.umd.js');
+    await loadScriptOnce('../shared/vendor/exifr.umd.js?h=2bd05117');
     let meta;
     try { meta = await exifr.parse(job.file, { pick: ['DateTimeOriginal'], reviveValues: false }); }
     catch (error) { meta = null; }

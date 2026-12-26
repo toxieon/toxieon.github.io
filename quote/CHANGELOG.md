@@ -1,3 +1,5 @@
+## 0.3.5 · 2026-12-27 · first-load-updates · After an update, the first visit now runs the new version straight away, instead of only from the second visit. If the signal is poor or an update is only half there, the app opens the last complete version from the phone within a few seconds and finishes updating in the background. It also opens straight from the phone when there is no signal, including its sign-in code. Service worker quote-0.3.5.
+
 ## 0.3.4 · 2026-12-08 · owner-email-config · Business email default reads from `shared/nd-config.js` (`business.email` / `ownerEmail`) instead of a hard-coded address. Service worker quote-0.3.4.
 
 ## 0.3.3 · 2026-12-06 · nd-config-maps-key · Maps API key fallback comes from `shared/nd-config.js` (`keys.mapsKey`) instead of a hard-coded constant in this page. Service worker quote-0.3.3.

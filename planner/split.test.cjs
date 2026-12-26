@@ -14,17 +14,17 @@ const SPLIT_VERSION = "0.21.3";
 // The one statement that moved: loadState() runs at load and calls nowStamp(), which lived in HELPERS.
 const MOVED = 'function nowStamp() { return new Date().toISOString().slice(0, 16).replace("T", " "); }';
 
-test("every Planner script in index.html is precached by sw.js, and app.js is gone", () => {
+test("every Planner script is stamped in index.html (so the shared worker saves it), and app.js is gone", () => {
   const html = read("index.html"), sw = read("sw.js");
   const local = [...html.matchAll(/<script src="(?!\.\.\/|https?:)([^"]+)"/g)].map((m) => m[1]);
   assert.ok(local.length >= 15, "local scripts found");
-  for (const src of local) assert.ok(sw.includes('"./' + src + '"'), "sw.js precaches ./" + src);
+  for (const src of local) assert.match(src, /[?&]h=[0-9a-f]{8}$/, src + " is stamped");
   assert.doesNotMatch(html + sw, /["/]app\.js/, "no app.js reference left");
   assert.equal(fs.existsSync(path.join(__dirname, "app.js")), false);
   const onDisk = fs.readdirSync(path.join(__dirname, "js")).filter((f) => f.endsWith(".js")).map((f) => "js/" + f).sort();
   assert.deepEqual([...plannerScripts()].sort(), onDisk, "every js/ file is loaded, and nothing else");
   assert.equal(plannerScripts()[plannerScripts().length - 1], "js/boot.js", "boot.js loads last");
-  for (const f of plannerScripts()) assert.match(html, new RegExp(`<script src="${f}\\?v=[\\d.]+" defer></script>`), f + " is deferred");
+  for (const f of plannerScripts()) assert.match(html, new RegExp(`<script src="${f}\\?v=[\\d.]+&h=[0-9a-f]{8}" defer></script>`), f + " is deferred");
 });
 
 test("no split file is over 1,200 lines", () => {

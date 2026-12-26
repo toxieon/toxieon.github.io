@@ -1,3 +1,5 @@
+## 0.9.7 · 2026-12-27 · first-load-updates · After an update, the first visit now runs the new version straight away, instead of only from the second visit. If the signal is poor or an update is only half there, the app opens the last complete version from the phone within a few seconds and finishes updating in the background. Service worker hub-v23.
+
 ## 0.9.6 · 2026-12-27 · blackbook-icon · The Black Book tile shows its icon.
 
 ## 0.9.5 · 2026-12-08 · owner-email-config · Gate Codes owner tile check reads the suite owner email from `shared/nd-config.js` (`ND.config.ownerEmail`) instead of a hard-coded address; missing config fails closed. Service worker hub-v21.

@@ -8,8 +8,9 @@ Every PR that changes an app must:
 
 1. **Bump the app's version.** Bump `<app>/VERSION`, plus `APP_VERSION` and every local `?v=` cache-buster in that app. Apps without a `VERSION` file (hub, swb, upload, search) bump their service-worker cache `vN` instead.
 2. **Bump the service-worker cache** to match (`CACHE_VERSION = '<prefix>-<VERSION>'`), with the cleanup still filtered to its own prefix.
-3. **Pass the checks:** `npm test`, `npm run icons:check` and `node scripts/lint-release.cjs --base origin/main`. CI runs the same three.
-4. **Get a checkpoint tag before merging:** `checkpoint-pre-<slug>-<YYYY-MM-DD>` on `origin/main`, so there's a known-good point to compare against or roll back to.
+3. **Stamp the scripts:** after editing any `.js` or `.css`, run `node scripts/stamp.cjs`, then `node scripts/csp.cjs`. The first writes a hash of each file into every page that loads it (`?h=1a2b3c4d`), so a change reaches people on their first visit. If you only changed a shared file, the apps that use it get new stamps but don't need a version bump. CI fails if a stamp is missing or stale.
+4. **Pass the checks:** `npm test`, `npm run icons:check` and `node scripts/lint-release.cjs --base origin/main`. CI runs the same three.
+5. **Get a checkpoint tag before merging:** `checkpoint-pre-<slug>-<YYYY-MM-DD>` on `origin/main`, so there's a known-good point to compare against or roll back to.
 
 Test-only (`*.test.*`) and docs-only (`*.md`) changes don't need a bump. Neither does `hub/apps.json`, because CI regenerates it.
 

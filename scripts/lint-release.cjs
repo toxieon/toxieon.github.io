@@ -4,7 +4,8 @@
  *     every local ?v=X.Y.Z in index.html and sw.js. Apps listed in VN_APPS use "<prefix>-vN" caches
  *     with cache-only bumps and are only checked for that format.
  *  2. SW activate cleanup filters to its own prefix (k.startsWith('<prefix>-')).
- *  3. No icon PNG changed vs the base branch unless a commit in the range has the trailer
+ *  3. Every local script and style carries the hash of its current content (scripts/stamp.cjs).
+ *  4. No icon PNG changed vs the base branch unless a commit in the range has the trailer
  *     "Icons-Changed: yes" or ICONS_CHANGED_OK=1 (set by CI from a PR label).
  * Usage: node scripts/lint-release.cjs [--base origin/main] */
 const fs = require("node:fs");
@@ -44,6 +45,8 @@ for (const ent of fs.readdirSync(ROOT, { withFileTypes: true })) {
     while ((r = re.exec(s))) if (r[2] !== version) err(`${app}: ${name} ${r[1]}?v=${r[2]} != VERSION ${version}`);
   }
 }
+
+require("./stamp.cjs").check(ROOT).forEach(err);
 
 const baseArg = process.argv.indexOf("--base");
 const base = baseArg > 0 ? process.argv[baseArg + 1] : process.env.LINT_BASE || "origin/main";
