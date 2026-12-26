@@ -241,7 +241,10 @@
     const now = o.now || Date.now;
     const key = url + "\n" + (token || "");
     const hit = memo.get(key);
-    if (hit && now() - hit.at < CACHE_TTL_MS) return Object.assign({}, hit.res, { cached: true });
+    if (hit && now() - hit.at < CACHE_TTL_MS) {
+      announce(hit.res.data);
+      return Object.assign({}, hit.res, { cached: true });
+    }
     for (let i = 1; i <= 2; i++) {
       let r;
       try {

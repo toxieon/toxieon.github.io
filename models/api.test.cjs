@@ -369,11 +369,12 @@ test("the page is told how old the data is, from either request path, and never 
   A.setDataListener((iso) => seen.push(iso));
   const answer = (status, body) => ({ fetch: async () => ({ status, json: async () => body }), sleep: async () => {} });
   await A.requestModelStats("https://x/1", "", answer(200, { snapshot_generated_at: "A" }));
+  await A.requestModelStats("https://x/1", "", answer(500, {}));  // served from memory, still announced
   await A.requestHybridPicks("https://x/2", "", answer(200, { snapshot_generated_at: "B" }));
   await A.requestModelStats("https://x/3", "", answer(200, {}));
   await A.requestModelStats("https://x/4", "", answer(500, { snapshot_generated_at: "C" }));
   A.setDataListener(() => { throw new Error("display"); });
   assert.equal((await A.requestModelStats("https://x/5", "", answer(200, { snapshot_generated_at: "D" }))).kind, "ok");
   A.setDataListener(null);
-  assert.deepEqual(seen, ["A", "B"]);
+  assert.deepEqual(seen, ["A", "A", "B"]);
 });
