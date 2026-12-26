@@ -43,6 +43,20 @@ test("a half-finished deploy (file missing, or still the old bytes) keeps the wh
   }
 });
 
+test("a stamp that stays wrong for an hour stops holding people on the old page", async (t) => {
+  const w = await world();
+  const v1 = await w.deploy("one"); await w.run("install");
+  const v2 = await w.deploy("two", "two, edited without stamping");
+  let now = 1e12; t.mock.method(Date, "now", () => now);
+  const seen = async () => (await w.get("/app/", "navigate")).includes(v2.slice(-8));
+  assert.equal(await seen(), false);
+  now += 1800000; assert.equal(await seen(), false);
+  now += 1900000; assert.equal(await seen(), true);
+  assert.equal(await w.get(v2), "two, edited without stamping");
+  await w.deploy("three", "not three"); assert.equal(await seen(), false);   // a new deploy starts its own hour
+  w.net.clear(); assert.ok((await w.get("/app/", "navigate")).includes(v1.slice(-8)), "offline still opens a complete page");
+});
+
 test("a server error opens the saved page", async () => {
   const w = await world();
   const v1 = await w.deploy("one"); await w.run("install");

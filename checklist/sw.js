@@ -1,5 +1,5 @@
 /* Offline support. The rules live in shared/nd-sw.js; the page's own scripts and styles are saved without being listed. */
-importScripts("../shared/nd-sw.js?h=c55e88bf");
+importScripts("../shared/nd-sw.js?h=30ac0c67");
 
 const CACHE_VERSION = 'checklist-0.1.5';
 const SHELL_ASSETS = [
