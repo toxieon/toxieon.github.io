@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  const APP_VERSION = "0.12.0";
+  const APP_VERSION = "0.12.1";
   const CFG = window.ND_MODELS_CONFIG;
   const N = window.NDModelsNormalise;
   const DEMO = window.NDModelsDemo;
@@ -122,6 +122,14 @@
     }
   }
 
+  /** One line above the tabs: when TipBot last built the data being shown. */
+  function showDataTime(iso) {
+    const el = $("data-as-of");
+    if (!el) return;
+    el.textContent = "Data as of " + melbourneTime(iso) + " (Melbourne)";
+    el.hidden = false;
+  }
+
   /** nd_models_owner_token (read-only fallback to Black Book's nd_owner_token on this origin). */
   function getToken() {
     try {
@@ -233,6 +241,8 @@
         return { ok: false, notLive: true };
       case "unavailable":
         return { ok: false, error: DB_UNAVAILABLE_MSG };
+      case "snapshot_pending":
+        return { ok: false, error: API.SNAPSHOT_PENDING_MSG };
       case "rate_limited":
         return { ok: false, error: "Too many requests. Wait a couple of minutes and try again." };
       case "bad_request":
@@ -455,7 +465,10 @@
   }
 
   function renderMeta() {
-    $("generated-at").textContent = state.data ? "Generated " + melbourneTime(state.data.generated_at) + " (Melbourne)" : "";
+    // The server never answers past the day its data was built, so say so instead of quietly showing yesterday.
+    const today = DATES.todayMelbourneIso();
+    const behind = state.data && $("date-to").value === today && state.data.range.to && state.data.range.to < today;
+    $("generated-at").textContent = behind ? "Today isn't in the data yet. Showing up to " + state.data.range.to + "." : "";
     const dm = $("data-meta");
     dm.textContent = state.data && state.data.meta ? formatMetaBlock(state.data.meta) : "";
     dm.hidden = !dm.textContent;
@@ -3681,6 +3694,7 @@
   }
 
   function init() {
+    API.setDataListener(showDataTime);
     $("ver").textContent = "v" + APP_VERSION;
     state.token = getToken();
     state.includeReconstructed = getIncludeReconstructed();

@@ -25,6 +25,7 @@
   /** Longest wait honoured from a 503 {error:"db_busy", retry_after} before the one retry. */
   const RETRY_AFTER_CAP_S = 15;
   const DEFAULT_RETRY_MS = 1500;
+  const SNAPSHOT_PENDING_MSG = "TipBot is still building the stats. Try again in a few minutes.";
   /** Hybrid-only: hard timeout per attempt (AbortController + setTimeout, not AbortSignal.timeout). */
   const HYBRID_TIMEOUT_MS = 20000;
   /** Hybrid-only: max db_busy retries after the first attempt (4 attempts in total). */
@@ -188,15 +189,23 @@
   function retryDelayMs(status, body) {
     const code = body && body.error != null ? String(body.error) : "";
     const n = body ? Number(body.retry_after) : NaN;
-    if (status === 503 && code === "db_busy" && Number.isFinite(n) && n > 0) {
+    if (status === 503 && (code === "db_busy" || code === "snapshot_pending") && Number.isFinite(n) && n > 0) {
       return Math.round(Math.min(n, RETRY_AFTER_CAP_S) * 1000);
     }
     return DEFAULT_RETRY_MS;
   }
 
+  /** Called with every good payload, so the page can show how old the data is on any tab. */
+  let onData = null;
+  function setDataListener(fn) { onData = typeof fn === "function" ? fn : null; }
+  function announce(data) {
+    if (!onData || !data || !data.snapshot_generated_at) return;
+    try { onData(String(data.snapshot_generated_at)); } catch (e) { /* display only */ }
+  }
+
   /** Classify a stats response. kind drives the UI:
    *  ok · signin (401, sign in again) · forbidden (403, signed in but not in the horse server; keep the token) ·
-   *  not_configured (503, TipBot not set up yet; keep the token) · unavailable (503/502, retry later) ·
+   *  not_configured (503, TipBot not set up yet; keep the token) · snapshot_pending (503, TipBot is building its copy) · unavailable (503/502, retry later) ·
    *  not_live (404, route not deployed yet) · rate_limited (429) · bad_request (400) · error. */
   function classifyStats(status, body) {
     const code = body && body.error != null ? String(body.error) : "";
@@ -204,6 +213,7 @@
     if (status === 401) return "signin";
     if (status === 403) return "forbidden";
     if (status === 503 && code === "not_configured") return "not_configured";
+    if (status === 503 && code === "snapshot_pending") return "snapshot_pending";
     if (status === 503 || status === 502) return "unavailable";
     if (status === 404) return "not_live";
     if (status === 429) return "rate_limited";
@@ -231,7 +241,10 @@
     const now = o.now || Date.now;
     const key = url + "\n" + (token || "");
     const hit = memo.get(key);
-    if (hit && now() - hit.at < CACHE_TTL_MS) return Object.assign({}, hit.res, { cached: true });
+    if (hit && now() - hit.at < CACHE_TTL_MS) {
+      announce(hit.res.data);
+      return Object.assign({}, hit.res, { cached: true });
+    }
     for (let i = 1; i <= 2; i++) {
       let r;
       try {
@@ -249,9 +262,9 @@
       try { data = await r.json(); } catch (e) { data = null; }
       data = data || {};
       const kind = classifyStats(r.status, data);
-      if (kind === "unavailable" && i < 2) { await sleep(retryDelayMs(r.status, data)); continue; }
+      if ((kind === "unavailable" || kind === "snapshot_pending") && i < 2) { await sleep(retryDelayMs(r.status, data)); continue; }
       const res = { status: r.status, data: data, kind: kind, cached: false };
-      if (kind === "ok") memo.set(key, { at: now(), res: res });
+      if (kind === "ok") { memo.set(key, { at: now(), res: res }); announce(data); }
       return res;
     }
     return { status: 0, data: {}, kind: "error", cached: false };
@@ -285,6 +298,7 @@
     const kind = res && res.kind;
     if (kind === "timeout") return "Timed out, try again.";
     if (kind === "db_busy") return "Server busy, try again in a minute";
+    if (kind === "snapshot_pending") return SNAPSHOT_PENDING_MSG;
     if (kind === "signin") return "Your session has expired. Sign in again.";
     if (res && res.status) return "Server error " + res.status;
     return "Server error";
@@ -351,6 +365,7 @@
         continue;
       }
       if (busy) return { status: got.r.status, data: got.data, kind: "db_busy", cached: false };
+      if (kind === "ok") announce(got.data);
       return { status: got.r.status, data: got.data, kind: kind, cached: false };
     }
     return { status: 0, data: {}, kind: "error", cached: false };
@@ -370,6 +385,6 @@
     STATS_PATH, CACHE_TTL_MS, classifyStats, requestModelStats, clearStatsCache,
     BEST_PICKS_PATH, buildBestPicksUrl, HYBRID_PICKS_PATH, buildHybridPicksUrl, PUBSHEET_PICKS_PATH, buildPubsheetPicksUrl, DISAGREE_PICKS_PATH, buildDisagreePicksUrl, PICKS_PREDICTOR_PATH, buildPicksPredictorUrl, retryDelayMs, RETRY_AFTER_CAP_S,
     requestHybridPicks, describeHybridError, HYBRID_TIMEOUT_MS, HYBRID_DB_BUSY_RETRIES,
-    requestStaticJson,
+    requestStaticJson, setDataListener, SNAPSHOT_PENDING_MSG,
   };
 });

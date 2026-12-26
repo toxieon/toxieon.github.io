@@ -10,23 +10,23 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="manifest" href="manifest.json" />
 <meta name="apple-mobile-web-app-title" content="Models" />
-<script src="handoff.js?v=0.12.0"></script>
-<link rel="stylesheet" href="styles.css?v=0.12.0" />
-<script src="config.js?v=0.12.0"></script>
-<script src="api.js?v=0.12.0"></script>
-<script src="normalise.js?v=0.12.0"></script>
-<script src="calendar.js?v=0.12.0"></script>
-<script src="dates.js?v=0.12.0"></script>
-<script src="format.js?v=0.12.0"></script>
-<script src="bestpick.js?v=0.12.0"></script>
-<script src="hybrid.js?v=0.12.0"></script>
-<script src="pubsheet.js?v=0.12.0"></script>
-<script src="disagree.js?v=0.12.0"></script>
-<script src="picks-predictor.js?v=0.12.0"></script>
-<script src="nfltd.js?v=0.12.0"></script>
-<script src="demo.js?v=0.12.0"></script>
+<script src="handoff.js?v=0.12.1"></script>
+<link rel="stylesheet" href="styles.css?v=0.12.1" />
+<script src="config.js?v=0.12.1"></script>
+<script src="api.js?v=0.12.1"></script>
+<script src="normalise.js?v=0.12.1"></script>
+<script src="calendar.js?v=0.12.1"></script>
+<script src="dates.js?v=0.12.1"></script>
+<script src="format.js?v=0.12.1"></script>
+<script src="bestpick.js?v=0.12.1"></script>
+<script src="hybrid.js?v=0.12.1"></script>
+<script src="pubsheet.js?v=0.12.1"></script>
+<script src="disagree.js?v=0.12.1"></script>
+<script src="picks-predictor.js?v=0.12.1"></script>
+<script src="nfltd.js?v=0.12.1"></script>
+<script src="demo.js?v=0.12.1"></script>
 <script src="../shared/nd-pwa.js" defer></script>
-<script src="app.js?v=0.12.0" defer></script>
+<script src="app.js?v=0.12.1" defer></script>
 </head>
 <body>
 <div class="app">
@@ -59,6 +59,8 @@
       <button type="button" class="tab" role="tab" id="tab-pp" data-page-tab="pp" aria-selected="false" aria-controls="pp-view">Picks Predictor</button>
       <button type="button" class="tab" role="tab" id="tab-nfl" data-page-tab="nfl" aria-selected="false" aria-controls="nfl-view">NFL TD picks</button>
     </div>
+
+    <p id="data-as-of" class="meta" role="status" hidden></p>
 
     <div id="models-view" role="tabpanel" aria-labelledby="tab-models">
     <div class="filters" role="group" aria-label="Date presets">
