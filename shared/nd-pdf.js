@@ -10,12 +10,14 @@
 (function (root) {
   "use strict";
   var script = document.currentScript;
-  var BASE = new URL("vendor/pdfjs/", script && script.src ? script.src : new URL("../shared/", document.baseURI)).href;
+  var HERE = script && script.src ? script.src : new URL("../shared/", document.baseURI);
+  var url = function (p) { return new URL(p, HERE).href; };
+  var BASE = url("vendor/pdfjs/");
   var promise = null;
   function load() {
     if (promise) return promise;
-    promise = import(BASE + "pdf.min.mjs").then(function (lib) {
-      lib.GlobalWorkerOptions.workerSrc = BASE + "pdf.worker.min.mjs";
+    promise = import(url("vendor/pdfjs/pdf.min.mjs?h=f401927e")).then(function (lib) {
+      lib.GlobalWorkerOptions.workerSrc = url("vendor/pdfjs/pdf.worker.min.mjs?h=a33cfe72");
       root.pdfjsLib = lib;
       return lib;
     }).catch(function (e) { promise = null; throw new Error("pdf.js failed to load: " + (e && e.message || e)); });

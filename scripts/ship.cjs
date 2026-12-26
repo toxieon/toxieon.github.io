@@ -7,7 +7,8 @@
  * Always runs (read-only checks; any failure refuses to ship):
  *   1. working tree clean and on --branch
  *   2. every app changed vs <base> has a version bump (VERSION file, or the SW cache vN for apps
- *      without one). Tests (*.test.*), docs (*.md) and the CI-generated hub/apps.json don't count.
+ *      without one). Tests (*.test.*), docs (*.md), the CI-generated hub/apps.json and files where
+ *      only the content stamps moved (scripts/stamp.cjs) don't count.
  *   3. npm test, npm run icons:check, node scripts/lint-release.cjs --base <base>
  * Then, printed in a dry run and run with --execute:
  *   4. tag checkpoint-pre-<slug>-<YYYY-MM-DD> on <base> and push it
@@ -87,6 +88,13 @@ function showAt(ref, file) {
 }
 const cacheVersion = (sw) => { const m = /CACHE_VERSION\s*=\s*['"][a-z0-9]+-(v\d+|\d+\.\d+\.\d+)['"]/i.exec(sw || ""); return m ? m[1] : null; };
 
+/** True when only ?h= stamps moved in this file: a shared file changed, not the app, so it needs no bump. */
+function stampOnly(base, f) {
+  const bare = (s) => (s || "").replace(/([?&])h=[0-9a-f]{8}/g, "$1h=").trim();
+  const now = path.join(ROOT, f);
+  return /\.(html|js)$/.test(f) && fs.existsSync(now) && bare(fs.readFileSync(now, "utf8")) === bare(showAt(base, f));
+}
+
 /** The top-level app folders this branch changes, each with its old and new version. */
 function changedApps(opts) {
   if (sh("git", ["rev-parse", "--verify", "--quiet", opts.base], { allowFail: true }).code !== 0) {
@@ -98,6 +106,7 @@ function changedApps(opts) {
     if (!f.includes("/") || IGNORED_CHANGE.some((re) => re.test(f))) continue;
     const dir = f.split("/")[0];
     if (dir.startsWith(".") || !fs.existsSync(path.join(ROOT, dir, "index.html"))) continue;
+    if (stampOnly(opts.base, f)) continue;
     if (!byApp.has(dir)) byApp.set(dir, []);
     byApp.get(dir).push(f);
   }

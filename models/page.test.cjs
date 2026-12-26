@@ -122,7 +122,7 @@ test("HorsePicks AI Hybrid is a lazy signed-in tab and does not change existing 
   assert.match(app, /function loadHybridPicks\(/);
   const setTab = /function setPageTab\([\s\S]*?\n  \}/.exec(app)[0];
   assert.match(setTab, /loadHybridPicks\(\)/);
-  assert.match(read("sw.js"), /hybrid\.js\?v=/);
+  assert.match(HTML, /"hybrid\.js\?v=/);
   assert.match(HTML, /id="bestpick-section"/);
   assert.match(HTML, /id="ladder-section"/);
 });
@@ -232,7 +232,7 @@ test("Pub sheet is a lazy signed-in tab and does not change existing sections", 
   const setTab = /function setPageTab\([\s\S]*?\n  \}/.exec(app)[0];
   assert.match(setTab, /loadPubsheetPicks\(\)/);
   assert.match(setTab, /loadHybridPicks\(\)/);
-  assert.match(read("sw.js"), /pubsheet\.js\?v=/);
+  assert.match(HTML, /"pubsheet\.js\?v=/);
   assert.match(HTML, /id="hybrid-view"/);
   assert.match(HTML, /id="bestpick-section"/);
   assert.match(HTML, /id="ladder-section"/);
@@ -276,7 +276,7 @@ test("Disagree is a lazy signed-in tab after Pub sheet with its own endpoint, ad
   assert.ok(HTML.indexOf('id="disagree-view"') > HTML.indexOf('id="pubsheet-view"'));
   assert.ok(HTML.indexOf('disagree.js?v=') > HTML.indexOf('pubsheet.js?v='));
   assert.ok(HTML.indexOf('disagree.js?v=') < HTML.indexOf('app.js?v='));
-  assert.match(read("sw.js"), /disagree\.js\?v=/);
+  assert.match(HTML, /"disagree\.js\?v=/);
   const app = read("app.js");
   const start = /function startSignedIn\(\) \{[\s\S]*?\n  \}/.exec(app)[0];
   assert.doesNotMatch(start, /loadDisagreePicks\(\)/, "not fetched on page load");
@@ -379,7 +379,7 @@ test("Picks Predictor is a lazy signed-in tab after Disagree with picks-predicto
   assert.doesNotMatch(start, /loadPicksPredictor\(\)/);
   const setTab = /function setPageTab\([\s\S]*?\n  \}/.exec(app)[0];
   assert.match(setTab, /loadPicksPredictor\(\)/);
-  assert.match(read("sw.js"), /picks-predictor\.js\?v=/);
+  assert.match(HTML, /"picks-predictor\.js\?v=/);
   const load = /async function loadPicksPredictor\(\) \{[\s\S]*?\n  \}\n\n  function renderPicksPredictor/.exec(app)[0];
   assert.match(load, /API\.requestHybridPicks\(API\.buildPicksPredictorUrl/);
   assert.match(load, /PP\.demoPicksPredictor/);
@@ -393,5 +393,5 @@ test("NFL TD picks is a lazy tab after Picks Predictor that reads the same-origi
   assert.match(app, /API\.requestStaticJson\("data\/nfl-td-picks\.json\?v=" \+ APP_VERSION\)/);
   assert.match(app, /state\.pageTab === "nfl"[\s\S]*loadNflPicks\(\)/);
   assert.ok(fs.existsSync(path.join(dir, "data", "nfl-td-picks.json")));
-  assert.match(read("sw.js"), /"\.\/nfltd\.js\?v=/);
+  assert.match(HTML, /"nfltd\.js\?v=/);
 });

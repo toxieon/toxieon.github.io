@@ -1,3 +1,5 @@
+## 0.12.2 · 2026-12-27 · first-load-updates · After an update, the first visit now runs the new version straight away, instead of only from the second visit. If the signal is poor or an update is only half there, the app opens the last complete version from the phone within a few seconds and finishes updating in the background. Service worker models-0.12.2.
+
 # TipBot Models changelog
 
 ## 0.12.1 · 2026-12-26 · data-as-of · The page says how old its data is. One "Data as of" line above every tab shows when TipBot last built what you are looking at (snapshot_generated_at, TipBot 0.118.0+). It replaces "Generated", which showed the time of the request, so old numbers looked fresh. If you ask for today and today isn't in the data yet, the page says so and shows the last day it has. 503 snapshot_pending (TipBot is still building its copy, for example after a restart) now waits the time TipBot asks for before the one retry, and shows its own message on every tab instead of "database is unavailable" or "Server error 503". Pairs with TipBot 0.118.1, which refreshes the data hourly. Service worker models-0.12.1.

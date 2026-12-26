@@ -12,7 +12,7 @@
  * ========================================================================= */
 
 const STORAGE_KEY = "neillplanner-state-v4";
-const APP_VERSION = "0.25.1";
+const APP_VERSION = "0.25.2";
 const SWB_APP_URL = "https://neilldata.com/swb";
 
 /* Lean Drive PDF export caps (v0.9.2) — keep browser Print for full fidelity. */
@@ -21,8 +21,8 @@ const DRIVE_PDF_MAX_IMAGES_TOTAL = 48;
 const DRIVE_PDF_MAX_PAGES = 40;
 const DRIVE_PDF_MAX_BLOB_BYTES = 18 * 1024 * 1024;
 const DRIVE_PDF_EXPORTS_FOLDER = "Exports";
-const DRIVE_PDF_HTML2CANVAS_SRC = "../shared/vendor/html2canvas-pro/html2canvas-pro.min.js"; // html2canvas-pro 2.5.0, MIT
-const DRIVE_PDF_JSPDF_SRC = "../shared/vendor/jspdf/jspdf.umd.min.js"; // jsPDF 2.5.1, MIT
+const DRIVE_PDF_HTML2CANVAS_SRC = "../shared/vendor/html2canvas-pro/html2canvas-pro.min.js?h=218839b4"; // html2canvas-pro 2.5.0, MIT
+const DRIVE_PDF_JSPDF_SRC = "../shared/vendor/jspdf/jspdf.umd.min.js?h=98ccf17a"; // jsPDF 2.5.1, MIT
 // Tesseract.js OCR — Apache-2.0, loaded only when Auto rooms runs with OCR on (see vendor/tesseract/LICENSE.txt).
 const PLANNER_TESSERACT_SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
 const PLANNER_TESSERACT_SRI = "sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F";

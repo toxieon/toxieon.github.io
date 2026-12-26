@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BZVAdLOATfCKj+un1scJHS5Z9jEyagnGkElwLAZv7MA=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://*.googleusercontent.com https://drive.google.com https://maps.googleapis.com https://maps.gstatic.com https://*.google.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com; frame-src https://accounts.google.com/gsi/; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Tj4mN31vwEpDPFzWfGM57bkJ1bQPwhtbIrK3HZSNGgM=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://*.googleusercontent.com https://drive.google.com https://maps.googleapis.com https://maps.gstatic.com https://*.google.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com; frame-src https://accounts.google.com/gsi/; media-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex, nofollow" />
 <title>Fit-off &middot; NeillPlanner</title>
@@ -10,18 +10,18 @@
 <link rel="manifest" href="manifest.json" />
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
 <meta name="apple-mobile-web-app-title" content="Fit-off" />
-<link rel="stylesheet" href="../shared/nd-core.css" />
-<script src="../shared/nd-config.js"></script>
-<script src="../assets/loading-bar.js"></script>
-<script src="../shared/nd-backend.js"></script>
-<script src="../shared/nd-auth.js"></script>
-<script src="../shared/nd-match.js"></script>
-<script src="../shared/nd-cache.js"></script>
-<script src="../shared/nd-recent-jobs.js?v=1"></script>
-<script src="../shared/nd-pdf.js"></script>
-<script src="../assets/here.js"></script>
+<link rel="stylesheet" href="../shared/nd-core.css?h=f9ff6883" />
+<script src="../shared/nd-config.js?h=222d3eca"></script>
+<script src="../assets/loading-bar.js?h=353e9843"></script>
+<script src="../shared/nd-backend.js?h=5b286181"></script>
+<script src="../shared/nd-auth.js?h=34b4e600"></script>
+<script src="../shared/nd-match.js?h=424de309"></script>
+<script src="../shared/nd-cache.js?h=5b40a1bb"></script>
+<script src="../shared/nd-recent-jobs.js?v=1&h=3e506bc1"></script>
+<script src="../shared/nd-pdf.js?h=48dbb97f"></script>
+<script src="../assets/here.js?h=8699e5c4"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
-<script src="../shared/nd-pwa.js" defer></script>
+<script src="../shared/nd-pwa.js?h=6e0c0bc4" defer></script>
 <style>
   :root {
     --fg: var(--nd-text, #f0f0f0);
@@ -104,7 +104,7 @@
 <div id="app"><div class="center"><div class="spinner"></div><p>Starting&hellip;</p></div></div>
 
 <script>
-var APP_VERSION = "0.1.6";   // see fitoff/VERSIONING.md
+var APP_VERSION = "0.1.7";   // see fitoff/VERSIONING.md
 (function () {
   "use strict";
   var cfg = (window.ND && ND.config) ? ND.config.forApp("planner") : {};

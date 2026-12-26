@@ -1,3 +1,5 @@
+## 1.2.7 · 2026-12-27 · first-load-updates · After an update, the first visit now runs the new version straight away, instead of only from the second visit. If the signal is poor or an update is only half there, the app opens the last complete version from the phone within a few seconds and finishes updating in the background. Service worker assets-1.2.7.
+
 ## 1.2.6 · 2026-11-16 · chess-lab-icon · Visual library catalogue includes the Chess Lab hub tile icon, and the Inspect favicon that was already on disk. Service worker `assets-1.2.6`
 
 ## 1.2.5 · 2026-10-20 · planner-split · Planner icons and palette are now read live from planner/js/state.js (Planner split app.js into planner/js). Service worker `assets-1.2.5`

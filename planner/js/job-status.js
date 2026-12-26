@@ -19,7 +19,7 @@ async function readExcelFileRows(file) {
   const token = await NDAuth.ensureToken();
   const response = await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(file.id) + "?alt=media&supportsAllDrives=true", { headers: { Authorization: "Bearer " + token } });
   if (!response.ok) throw new Error("Drive download " + response.status);
-  await loadScriptOnce("../shared/vendor/sheetjs/xlsx.full.min.js");
+  await loadScriptOnce("../shared/vendor/sheetjs/xlsx.full.min.js?h=cc015130");
   const book = XLSX.read(await response.arrayBuffer(), { type: "array" });
   return XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { header: 1, defval: "" });
 }

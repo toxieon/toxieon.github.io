@@ -618,7 +618,7 @@ async function readPhotoListFile(file) {
   if (/\.csv$/i.test(file.name) || file.type === "text/csv" || file.type === "text/plain") {
     photoListRows = (await file.text()).split(/\r?\n/).map((line) => [line]);
   } else {
-    await loadScriptOnce("../shared/vendor/sheetjs/xlsx.full.min.js");
+    await loadScriptOnce("../shared/vendor/sheetjs/xlsx.full.min.js?h=cc015130");
     const book = XLSX.read(await file.arrayBuffer(), { type: "array" });
     photoListRows = XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { header: 1, defval: "" });
   }

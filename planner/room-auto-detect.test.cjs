@@ -91,7 +91,7 @@ test("0.21.3: detection uses a 720px canvas and releases it; auto rooms is butto
   const app = require("./test-utils.cjs").loadPlannerSource(), html = read("index.html"), sw = read("sw.js");
   assert.match(app, new RegExp(`APP_VERSION = "${version}"`));
   assert.match(sw, new RegExp(`CACHE_VERSION = 'planner-${version}'`));
-  for (const file of [html, sw]) {
+  for (const file of [html]) { // sw.js saves whatever index.html names
     assert.match(file, new RegExp(`styles\\.css\\?v=${version}`));
     assert.match(file, new RegExp(`room-auto-detect\\.js\\?v=${version}`));
     for (const script of require("./test-utils.cjs").plannerScripts()) {
@@ -142,5 +142,5 @@ test("0.21.1: OCR is lazy (not in index.html or SW), pinned with SRI, and the ic
   assert.match(app, /PLANNER_TESSERACT_SRI = "sha384-/);
   assert.match(app, /tesseract\.js-core@5\.1\.1/);
   assert.doesNotMatch(app, /detectPlanIcons/);
-  assert.match(sw, /k\.startsWith\('planner-'\)/);
+  assert.match(sw, /NDSW\.start\(/); // cache clean-up is per app: shared/nd-sw.test.cjs
 });

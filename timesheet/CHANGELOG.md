@@ -1,3 +1,5 @@
+## 0.8.7 · 2026-12-27 · first-load-updates · After an update, the first visit now runs the new version straight away, instead of only from the second visit. If the signal is poor or an update is only half there, the app opens the last complete version from the phone within a few seconds and finishes updating in the background. Service worker timesheet-0.8.7.
+
 ## 0.8.6 · 2026-12-27 · safe-clock · Clocking on no longer waits for the address lookup, which could hang on a poor signal; the address fills in after. If the phone's storage is full, a shift still reaches the sync queue (kept in memory while the app is open, with a warning) instead of being dropped. The Maps loader gives up after 8 seconds and can try again. Spreadsheet and map libraries no longer block the first paint. Service worker timesheet-0.8.6.
 
 ## 0.8.5 · 2026-12-08 · owner-email-config · `primaryOwnerEmail` / `primaryUserEmail` come from `shared/nd-config.js` (`ownerEmail`) with no in-page literal; missing config fails closed for primary tab ownership. Service worker timesheet-0.8.5.

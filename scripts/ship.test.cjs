@@ -116,6 +116,19 @@ test("refuses a changed app without a version bump (VERSION apps and SW-cache ap
   } finally { fs.rmSync(r.tmp, { recursive: true, force: true }); }
 });
 
+test("an app where only content stamps moved needs no bump", async () => {
+  const r = makeRepo(); const gh = ghShim(r.tmp);
+  try {
+    const page = (h) => r.w("demo/index.html", `<!doctype html><title>Demo App</title><script src="../shared/x.js?h=${h}"></script>`);
+    page("00000001"); r.w("demo/VERSION", "0.1.1\n"); r.w("demo/sw.js", "const CACHE_VERSION = 'demo-0.1.1';\n");
+    git(r.work, "commit", "-qam", "stamped"); git(r.work, "push", "-q", "origin", "HEAD:main"); git(r.work, "fetch", "-q");
+    page("00000002"); git(r.work, "commit", "-qam", "shared file changed");
+    const out = await ship(r.work, ARGS, {}, gh.bin);
+    assert.equal(out.code, 0, out.out);
+    assert.match(out.out, /no app folder changed/);
+  } finally { fs.rmSync(r.tmp, { recursive: true, force: true }); }
+});
+
 test("refuses when the tests fail", async () => {
   const r = makeRepo(); const gh = ghShim(r.tmp);
   try {

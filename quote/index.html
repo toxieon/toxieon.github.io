@@ -2,29 +2,29 @@
 <html lang="en-AU">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Lb//t08WvfzIC6ae1a2EToAj6xRhjIBR6C0fpPXk0SE=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com data: blob:; frame-src https://accounts.google.com/gsi/; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dqLtHb0+i9P6n9udc4lmfOUi11RAys//D3Txp8+gezo=' https://accounts.google.com/gsi/client https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https://*.google.com https://*.googleusercontent.com; font-src 'self' data: https://fonts.gstatic.com; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://sheets.googleapis.com https://openidconnect.googleapis.com https://script.google.com/macros/s/ https://script.googleusercontent.com/macros/ https://docs.google.com https://maps.googleapis.com https://places.googleapis.com https://maps.gstatic.com https://api.open-meteo.com https://geocoding-api.open-meteo.com data: blob:; frame-src https://accounts.google.com/gsi/; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
 <meta name="robots" content="noindex, nofollow" />
 <link rel="icon" type="image/svg+xml" href="/quote/favicon.svg" />
 <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
 <meta name="apple-mobile-web-app-title" content="Quote" />
     <link rel="manifest" href="manifest.json" />
-<link rel="stylesheet" href="../shared/nd-core.css" />
-<script src="../shared/nd-backend.js"></script>
-<script src="../shared/nd-cache.js"></script>
-<script src="../shared/nd-queue.js"></script>
-<script src="../shared/nd-ui.js"></script>
-<script src="../shared/nd-recent-jobs.js?v=1"></script>
-<script src="../assets/here.js"></script>
-<script src="../assets/watermark.js"></script>
-<script src="../assets/remember.js"></script>
-<script src="../assets/logo.js"></script>
-<script src="../shared/nd-config.js"></script>
-<script src="../shared/vendor/papaparse/papaparse.min.js"></script>
-<script src="../shared/nd-csv.js"></script>
-<script src="../shared/vendor/pica/pica.min.js"></script>
-<script src="../shared/nd-resize.js"></script>
-<script src="../shared/nd-auth.js"></script>
+<link rel="stylesheet" href="../shared/nd-core.css?h=f9ff6883" />
+<script src="../shared/nd-backend.js?h=5b286181"></script>
+<script src="../shared/nd-cache.js?h=5b40a1bb"></script>
+<script src="../shared/nd-queue.js?h=057ce029"></script>
+<script src="../shared/nd-ui.js?h=b8cc2b7f"></script>
+<script src="../shared/nd-recent-jobs.js?v=1&h=3e506bc1"></script>
+<script src="../assets/here.js?h=8699e5c4"></script>
+<script src="../assets/watermark.js?h=96b50ee3"></script>
+<script src="../assets/remember.js?h=aa780460"></script>
+<script src="../assets/logo.js?h=2ae903ba"></script>
+<script src="../shared/nd-config.js?h=222d3eca"></script>
+<script src="../shared/vendor/papaparse/papaparse.min.js?h=4d5d2d6e"></script>
+<script src="../shared/nd-csv.js?h=36c24ce0"></script>
+<script src="../shared/vendor/pica/pica.min.js?h=6ed5ed21"></script>
+<script src="../shared/nd-resize.js?h=8d191fdd"></script>
+<script src="../shared/nd-auth.js?h=34b4e600"></script>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
     <meta name="theme-color" content="#07111f" />
 <title>ND • On-site Quote Tool</title>
@@ -614,7 +614,7 @@ details.cal-job-edit > summary:hover { color: var(--brand); }
 .assignee-x:hover { background: rgba(255,107,136,0.35); }
 .assignee-add { background: transparent; border: 0; color: var(--brand); padding: 4px 8px; font-weight: 700; font-size: 0.8rem; cursor: pointer; min-width: 140px; }
 </style>
-    <script src="../shared/nd-pwa.js" defer></script>
+    <script src="../shared/nd-pwa.js?h=6e0c0bc4" defer></script>
   </head>
 <body>
 
@@ -1152,13 +1152,13 @@ details.cal-job-edit > summary:hover { color: var(--brand); }
   </main>
 </div>
 
-<script src="../shared/vendor/jspdf/jspdf.umd.min.js"></script>
+<script src="../shared/vendor/jspdf/jspdf.umd.min.js?h=98ccf17a"></script>
 
 <script>
 /* =====================================================
    HARD-CODED CONSTANTS
    ===================================================== */
-const APP_VERSION = "0.3.4";   // see quote/VERSIONING.md
+const APP_VERSION = "0.3.5";   // see quote/VERSIONING.md
 document.addEventListener("DOMContentLoaded", () => { const v = document.getElementById("app-version"); if (v) v.textContent = "v" + APP_VERSION; });
 
 // Legacy path only (shared/nd-backend.js endpoint empty): prices read straight

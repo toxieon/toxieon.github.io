@@ -1,3 +1,5 @@
+## 0.1.9 · 2026-12-27 · first-load-updates · After an update, the first visit now runs the new version straight away, instead of only from the second visit. If the signal is poor or an update is only half there, the app opens the last complete version from the phone within a few seconds and finishes updating in the background. Service worker ico-0.1.9.
+
 ## 0.1.8 · 2026-10-27 · csp · Content-Security-Policy <meta> added to the page (script-src limited to this site plus the Google hosts it loads; inline scripts allowed by hash; object-src none, base-uri and form-action self). Service worker ico-0.1.8.
 ## 0.1.7 · 2026-10-10 · offline-shell · Service worker (ico-0.1.7) + nd-pwa.js; ico-canvas.js?v=0.1.7 in shell precache
 ## 0.1.6 · 2026-10-06 · ios-home-icons · iPhone home-screen icon: new apple-touch-icon (icons/icon-180.png) and manifest.json (icons 192/512, display "browser") using the ICO suite icon (same art as favicon.svg), the suite icon art flattened onto its solid #101922 tile background (no transparent corners; iOS shows transparency as black). apple-mobile-web-app-title "ICO". No generator changes

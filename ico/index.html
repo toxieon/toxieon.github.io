@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="UTF-8" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YnonbMmlsSHosS4hLs1rBuX2ly5pIwWV54YSpoQ3TA0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; media-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zZa74ySJQLrkC4qqlgNdHAM8mjYjSC9wKZk8vkONdK4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; media-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="robots" content="noindex, nofollow" />
 <meta name="theme-color" content="#0B1F3A" />
@@ -51,7 +51,7 @@ pre { background: rgba(0,0,0,.35); border-radius: 10px; padding: 10px 12px; over
 footer { color: var(--muted); font-size: .8rem; text-align: center; }
 a { color: var(--brand); }
 </style>
-<script src="../shared/nd-pwa.js" defer></script>
+<script src="../shared/nd-pwa.js?h=6e0c0bc4" defer></script>
 </head>
 <body>
 <main>
@@ -119,9 +119,9 @@ python -m ico.cli --image logo.png -o logo.ico</pre>
 
   <footer>Neill Data · ICO Generator <span id="app-version"></span> · fonts: DejaVu Sans (Bitstream Vera licence)</footer>
 </main>
-<script src="ico-canvas.js?v=0.1.8"></script>
+<script src="ico-canvas.js?v=0.1.9&h=fff690d2"></script>
 <script>
-const APP_VERSION = "0.1.8";   // see ico/VERSIONING.md
+const APP_VERSION = "0.1.9";   // see ico/VERSIONING.md
 document.getElementById("app-version").textContent = "v" + APP_VERSION;
 const $ = (id) => document.getElementById(id);
 const API_KEY = "nd:ico:apiBase";

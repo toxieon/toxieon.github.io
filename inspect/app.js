@@ -1,5 +1,5 @@
 /* Neill Inspect — on-device smoke alarm and switchboard report. No login. */
-const APP_VERSION = "0.3.2";
+const APP_VERSION = "0.3.3";
 (function () {
   "use strict";
   const L = window.NILogic;

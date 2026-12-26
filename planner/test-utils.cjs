@@ -5,7 +5,7 @@ const fs = require('node:fs'), vm = require('node:vm'), path = require('node:pat
 // joins them in the order index.html loads them, so tests can keep reading "the app" as one source.
 exports.plannerScripts = () => {
   const html = fs.readFileSync(path.join(__dirname,'index.html'),'utf8');
-  const files = [...html.matchAll(/<script src="(js\/[\w-]+\.js)(?:\?v=[\d.]+)?"[^>]*><\/script>/g)].map(m => m[1]);
+  const files = [...html.matchAll(/<script src="(js\/[\w-]+\.js)(?:\?[^"]*)?"[^>]*><\/script>/g)].map(m => m[1]);
   if (!files.length) throw Error('No js/*.js scripts found in planner/index.html');
   return files;
 };

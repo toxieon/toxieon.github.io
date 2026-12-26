@@ -1,7 +1,7 @@
 /* Gate Codes — proximity for viewers; editor list when signed in + allowlisted. */
 (function () {
   "use strict";
-  const APP_VERSION = "0.1.3";
+  const APP_VERSION = "0.1.4";
   const $ = (id) => document.getElementById(id);
 
   let editorMode = false;
