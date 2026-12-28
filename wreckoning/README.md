@@ -8,4 +8,4 @@ Co-op boat game, live at `/wreckoning/`. The original battleship game in `/battl
 - `vendor/three.min.js` is three.js 0.188 (MIT), trimmed with esbuild to the parts used. Fonts: Bowlby One and Barlow Semi Condensed (SIL OFL).
 
 No build step. Crews of up to 4 use the existing `dead-reckoning-mp` relay (rooms CODE1 to CODE3), then switch to a direct connection where possible.
-`?debug` exposes `window.DW`, `?auto&debug` makes the game drive itself.
+`?debug` exposes `window.DW`, `?auto&debug` makes the game drive itself. `?noview` lets a browser without 3D graphics test crews.
