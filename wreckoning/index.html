@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' wss://dead-reckoning-mp.toxieon.workers.dev; frame-src 'none'; media-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dead Wreckoning</title>
+<meta name="description" content="Steer a dodgy boat, tow junk home with your mates, make quota before the storm.">
+<meta name="robots" content="noindex">
+<meta name="nd:hidden" content="true">
+<meta name="theme-color" content="#0b3a4d">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=1.0.0">
+</head>
+<body>
+<canvas id="cv" aria-label="Game view"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="hurtfx"></div>
+
+<div id="hud" hidden>
+  <div class="tl">
+    <div id="quota" class="sign"><div class="row"><b id="cash">$0</b><span id="need">of $0</span></div><div class="bar"><i id="qbar"></i></div><div class="sub" id="dayline"></div></div>
+    <div id="crew"></div>
+  </div>
+  <div id="home"><svg viewBox="0 0 24 24" id="arrow"><path d="M12 2 21 21 12 16.5 3 21Z"/></svg><span id="dist"></span></div>
+  <div class="tr"><div id="clock" class="sign">3:30</div><button id="menuB" class="sq" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><button id="micB" class="sq" aria-label="Voice chat" hidden><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM6 11a6 6 0 0 0 12 0M12 17v4"/></svg></button></div>
+  <div id="big"></div><div id="toasts" role="status"></div><div id="tut"></div>
+  <div id="gauge"><div class="g hp"><i id="hp"></i></div><div class="g jc"><i id="jc"></i></div><div id="tow"></div></div>
+  <button id="off" hidden>CLOCK OFF</button><button id="taxi" hidden>CALL WATER TAXI <small>$60</small></button>
+  <div id="lobbyBar" hidden><div class="code"><small>CREW CODE</small><b id="code">----</b></div><button id="share">Send link</button><button id="garyB">Add Gary</button><button id="sail" class="go">SET SAIL</button><div id="netS"></div></div>
+  <div id="stick"><i></i></div>
+  <div id="btns"><button data-b="fire" class="fire">FIRE</button><button data-b="hook" class="hook">HOOK</button><button data-b="boost" class="boost">BOOST</button><button data-b="ping" class="ping">PING</button><button data-b="horn" class="horn">HORN</button><button data-b="say" class="say">SAY</button></div>
+  <div id="wheel" hidden></div>
+</div>
+
+<main id="title" class="scr">
+  <h1><span>Dead</span><span>Wreckoning</span></h1>
+  <p class="tagl">Dodgy boats. Heavy junk. One very angry storm.</p>
+  <div class="panel">
+    <div class="pick"><button id="bp" class="sq" aria-label="Previous boat">&#8249;</button><div id="bn"><b></b><span></span></div><button id="bx" class="sq" aria-label="Next boat">&#8250;</button></div>
+    <div class="who"><input id="name" maxlength="12" placeholder="Your name" autocomplete="off" aria-label="Your name"><div id="cols"></div></div>
+    <button id="solo" class="go">PLAY NOW</button>
+    <label class="chk"><input type="checkbox" id="gary" checked> Bring Gary. He's no help.</label>
+    <div class="two"><button id="hostB">START A CREW</button><form id="joinF"><input id="jc2" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Crew code"><button>JOIN</button></form></div>
+    <p id="err" role="alert"></p>
+  </div>
+  <p id="rec"></p>
+</main>
+<section id="shop" class="scr" hidden></section>
+<section id="over" class="scr" hidden></section>
+<section id="menu" class="scr" hidden></section>
+<noscript>This game needs JavaScript turned on.</noscript>
+<script type="module" src="js/main.js?v=1.0.0"></script>
+</body>
+</html>

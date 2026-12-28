@@ -92,6 +92,8 @@ const APPS = {
     unsafeInlineScript: true,
     extra: { connect: ["https://dead-reckoning-lb.toxieon.workers.dev", "wss://dead-reckoning-mp.toxieon.workers.dev"] },
   },
+  // Dead Wreckoning (boat game): everything is self-hosted; it only talks to the existing Dead Reckoning relay. blob: is for voice chat audio.
+  "wreckoning":    { file: "wreckoning/index.html",    features: [], extra: { connect: ["wss://dead-reckoning-mp.toxieon.workers.dev"], media: ["blob:"] } },
   "reelreader":    { file: "reelreader/index.html",    features: [], extra: { connect: ["https://reel-reader-e0aw.onrender.com"], media: ["blob:"] } },
   "ico":           { file: "ico/index.html",           features: [] },
   "inspect":       { file: "inspect/index.html",       features: ["maps"], extra: { media: ["blob:", "data:"] } },

@@ -52,6 +52,7 @@ const SKIP_DIRS = new Set([
   ".github",
   "reference_data",
   "mathbuilder",
+  "wreckoning", // game: its fonts and favicon are not suite assets
 ]);
 
 function shouldSkip(rel) {
