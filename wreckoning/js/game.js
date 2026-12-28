@@ -3,7 +3,7 @@ import { TAU, clamp, lerp, damp, angDiff, hyp, pick, smooth, sea, waveAt, statsO
 import { Sim, brain, GARY, SAFE } from './sim.js';
 import { HostNet, join, newCode, Voice } from './net.js';
 
-export const BUILD = '1.0.0';
+export const BUILD = '1.0.1';
 const NAMES = ['Shazza', 'Davo', 'Kev', 'Bazza', 'Tina', 'Muz'];
 const blank = () => ({ loot: new Map(), foes: new Map(), shark: null, rec: null, phase: 'lobby', day: 0, cash: 0, quota: 0, T: SHIFT, fc: 'normal', order: 'cow', islands: [] });
 
