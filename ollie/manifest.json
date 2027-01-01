@@ -1,0 +1,1 @@
+{ "name": "Ollie Maker", "short_name": "Ollie Maker", "start_url": "/ollie/", "scope": "/ollie/", "display": "standalone", "background_color": "#2b93cc", "theme_color": "#ffd257", "icons": [{ "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }] }

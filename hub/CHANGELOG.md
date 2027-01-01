@@ -1,3 +1,5 @@
+## 0.9.7 · 2027-01-02 · ollie-tile · Private Ollie Maker tile, shown only on a device where the owner has signed in. Service worker hub-v23.
+
 ## 0.9.6 · 2026-12-27 · blackbook-icon · The Black Book tile shows its icon.
 
 ## 0.9.5 · 2026-12-08 · owner-email-config · Gate Codes owner tile check reads the suite owner email from `shared/nd-config.js` (`ND.config.ownerEmail`) instead of a hard-coded address; missing config fails closed. Service worker hub-v21.

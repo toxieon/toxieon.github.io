@@ -1,0 +1,6 @@
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#2b93cc;color:#1d1a20;font:16px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;padding:20px}
+#gate{width:100%;max-width:380px;background:#fffdf6;border:3px solid #1d1a20;border-radius:22px;padding:28px 22px;text-align:center}
+#gate h1{margin:10px 0 6px;font-size:28px;line-height:1.1}#gate p{margin:0 0 18px;overflow-wrap:anywhere}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:48px;margin-top:10px;border:3px solid #1d1a20;border-radius:14px;background:#ffd257;color:#1d1a20;font:inherit;font-weight:700;text-decoration:none;cursor:pointer}
+.btn.plain{background:#fffdf6}.btn:focus-visible{outline:4px solid #d92f32;outline-offset:2px}.btn:disabled{opacity:.5}

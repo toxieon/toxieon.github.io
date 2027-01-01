@@ -1,4 +1,4 @@
-/* Hub v0.9.6 — registry, not crawler (§5.1). See hub/VERSION.
+/* Hub v0.9.7 — registry, not crawler (§5.1). See hub/VERSION.
  * Apps come from apps.json, generated at build time by hub/build-apps.cjs from
  * each top-level folder's index.html (nd:* meta tags); search is nd-match fuzzy;
  * "Recent jobs" lists the last 5 jobs/plans opened in any suite app, read from
@@ -24,6 +24,7 @@ async function loadHub() {
     await injectOwnerGateCodesTile();
     await injectBlackBookTile();
     await injectMembersModelsTile();
+    await injectOwnerOllieTile();
     statusEl.textContent = "Neill Data suite";
   } catch (e) {
     statusEl.textContent = "Could not load apps.json";
@@ -163,6 +164,32 @@ async function injectMembersModelsTile() {
     order: 17,
     hidden: false,
     description: "With, Without and Agree model stats for horse server members (Discord sign-in).",
+  });
+  apps.sort((a, b) => (a.order || 99) - (b.order || 99));
+}
+
+/** Ollie Maker tile: only on a device where the owner has signed in to the suite or already opened the app. Private page:
+ * not in apps.json, discovery or the sitemap (.nd-private). The page itself is locked by Discord and Google. */
+async function injectOwnerOllieTile() {
+  if (apps.some((a) => a.id === "ollie-maker")) return;
+  let show = false;
+  try { show = localStorage.getItem("nd_ollie_ok") === "1"; } catch (e) { /* storage blocked */ }
+  if (!show) {
+    const owner = String((window.ND && ND.config && ND.config.ownerEmail) || "").toLowerCase();
+    let email = "";
+    try { email = String(JSON.parse(localStorage.getItem("nd.auth.identity.v1") || "{}").email || "").toLowerCase(); } catch (e) { /* not signed in here */ }
+    show = !!owner && email === owner;
+  }
+  if (!show) return;
+  apps.push({
+    id: "ollie-maker",
+    name: "Ollie Maker",
+    path: "/ollie/",
+    icon: "/ollie/favicon.svg",
+    color: "#ffd257",
+    order: 18,
+    hidden: false,
+    description: "Where's Ollie video maker (private).",
   });
   apps.sort((a, b) => (a.order || 99) - (b.order || 99));
 }
